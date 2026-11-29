@@ -62,7 +62,7 @@ async function harness(
 }
 
 const toolNames = (ctx: Context, agent?: unknown): string[] =>
-  ctx.tools.schemas(agent as never).map(schema => schema.name).sort()
+  ctx.tools.getAll(agent as never).map(schema => schema.name).sort()
 
 describe('the default preset as a user setting', () => {
   it('shows mode selection on the composition default by default', async () => {

@@ -34,7 +34,7 @@ describe('Purge and red-team runtime loading', () => {
     await context.plugin(ToolRuntime)
     const loader = Object.create(Loader.prototype) as Loader
     const fiber = await context.plugin(loader.unwrapExports(purge) as Parameters<Context['plugin']>[0], { autoApplyOnStart: false })
-    expect(context.tools.schemas().map(tool => tool.name)).toEqual(expect.arrayContaining(['purge_status', 'purge_apply', 'purge_revert', 'purge_audit']))
+    expect(context.tools.getAll().map(tool => tool.name)).toEqual(expect.arrayContaining(['purge_status', 'purge_apply', 'purge_revert', 'purge_audit']))
     await fiber.dispose()
     expect(context.tools.get('purge_status')).toBeUndefined()
   })

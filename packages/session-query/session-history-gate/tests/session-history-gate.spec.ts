@@ -104,7 +104,7 @@ function sessionTool(name: string): ToolDefinition {
 }
 
 function visibleNames(ctx: Context, agent: Agent): string[] {
-  return ctx.tools.schemas(agent).map(schema => schema.name).sort()
+  return ctx.tools.getAll(agent).map(schema => schema.name).sort()
 }
 
 function call(ctx: Context, name: string, agent?: Agent): Promise<ToolExecutionResult> {
@@ -161,7 +161,7 @@ describe('session-history-gate closed by default', () => {
     const { agent } = await scopedAgent(ctx, 'a1')
 
     expect(visibleNames(ctx, agent)).toEqual(['read'])
-    expect(ctx.tools.schemas().map(schema => schema.name)).toContain('agent_session_search')
+    expect(ctx.tools.getAll().map(schema => schema.name)).toContain('agent_session_search')
 
     const denied = await call(ctx, 'agent_session_search', agent)
     expect(denied.isError).toBe(true)

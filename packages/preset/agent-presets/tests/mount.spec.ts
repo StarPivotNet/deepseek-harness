@@ -71,7 +71,7 @@ async function agentOn(ctx: Context, id: string, presetId?: string): Promise<Age
 }
 
 const toolNames = (ctx: Context, agent?: Agent): string[] =>
-  ctx.tools.schemas(agent).map(schema => schema.name).sort()
+  ctx.tools.getAll(agent).map(schema => schema.name).sort()
 
 /** Every service registration in the runtime, regardless of which realm holds it. */
 function providedServiceNames(ctx: Context): string[] {

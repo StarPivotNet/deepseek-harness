@@ -328,7 +328,7 @@ describe('argument and service preconditions', () => {
     await writeFile(join(dir, 'clip.mp4'), MP4)
     const ctx = await setup({ attachments: false })
     expect(ctx.tools.get('read_video')).toBeUndefined()
-    expect(ctx.tools.schemas().map(schema => schema.name)).not.toContain('read_video')
+    expect(ctx.tools.getAll().map(schema => schema.name)).not.toContain('read_video')
     const result = await readVideo(ctx, { file_path: 'clip.mp4' }, agentOn('video-model'))
     expect(result.isError).toBe(true)
     expect(text(result)).toContain('unknown tool "read_video"')
@@ -571,7 +571,7 @@ describe('registration surface', () => {
     await ctx.plugin(FsPolicy)
     const attachmentsFiber = await ctx.plugin(LocalAttachmentStore, { dshHome: home })
     const toolFsFiber = await ctx.plugin(ToolFs)
-    const names = () => ctx.tools.schemas().map(schema => schema.name).sort()
+    const names = () => ctx.tools.getAll().map(schema => schema.name).sort()
     expect(names()).toEqual(['edit', 'read', 'read_image', 'read_video', 'write'])
 
     // Disposing only the attachment store tears down the scoped inject fiber:

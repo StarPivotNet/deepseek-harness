@@ -389,19 +389,18 @@ export function ModelSelect(
   const onBlur = (event: FocusEvent<HTMLDivElement>): void => {
     // Clicking explanation text can clear focus without leaving its page.
     if (pane.kind === 'detail' && event.relatedTarget === null) return
-    if (event.relatedTarget instanceof Node && (
-      rootRef.current?.contains(event.relatedTarget) === true
-      || menuRef.current?.contains(event.relatedTarget) === true
-    )) return
+    if (rootRef.current?.contains(event.relatedTarget) === true
+      || menuRef.current?.contains(event.relatedTarget) === true) return
     // Drilling Model / Effort unmounts the focused cell. Chrome then fires a
     // bubbling focusout with no relatedTarget. The event target is still inside
     // the seat, or already disconnected (the removed cell). Treating either as
     // an outside leave would close the menu before the drilled pane paints.
-    if (!(event.relatedTarget instanceof Node) && event.target instanceof Node) {
+    if (event.relatedTarget === null && event.target !== null && 'isConnected' in event.target) {
+      const target = event.target as Node
       if (
-        rootRef.current?.contains(event.target)
-        || menuRef.current?.contains(event.target)
-        || !event.target.isConnected
+        rootRef.current?.contains(target)
+        || menuRef.current?.contains(target)
+        || !target.isConnected
       ) return
     }
     close()

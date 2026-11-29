@@ -249,7 +249,7 @@ describe('ModelSelect reasoning effort', () => {
 
   it('keeps the effort pane open after the root cell unmounts with no relatedTarget', () => {
     const directory = createSnapshotStore<ModelDirectoryState>(state())
-    render(<ModelSelect
+    render(<ModelSelect {...responsiveHooks()}
       renderSlot={renderLabel}
       locked={false}
       available
@@ -286,7 +286,7 @@ describe('ModelSelect reasoning effort', () => {
     const { container } = render(
       <div>
         <button type="button">outside</button>
-        <ModelSelect
+        <ModelSelect {...responsiveHooks()}
           renderSlot={renderLabel}
           locked={false}
           available

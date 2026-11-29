@@ -62,7 +62,7 @@ try {
     signal: new AbortController().signal,
     agent,
   })
-  const tools = ctx.tools.schemas().map(schema => schema.name).filter(name => name.startsWith('session_control_')).sort()
+  const tools = ctx.tools.getAll().map(schema => schema.name).filter(name => name.startsWith('session_control_')).sort()
   process.stdout.write(`${JSON.stringify({ catalog: catalog ?? null, summary: summary ?? null, tools, result })}\n`)
 } finally {
   await ctx.fiber.dispose()
