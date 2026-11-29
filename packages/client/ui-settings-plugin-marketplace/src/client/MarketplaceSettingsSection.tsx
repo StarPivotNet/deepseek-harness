@@ -9,10 +9,10 @@ import {
   IconSearchOutlineMedium,
   IconTrashOutlineMedium,
   Tooltip,
-} from '@deepseek-ai/dsh-client-ui-primitives'
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type {
   InjectFace, PropsLocale, PropsRuntime,
-} from '@deepseek-ai/dsh-client-ui-slots'
+} from '@deepseek-ai/dsh-client-ui-slots/client'
 // Type-only: pulls the Plugins page's contributed-tab contract (SlotMap merge).
 import type {} from '@deepseek-ai/dsh-client-ui-plugin-manager/client'
 import { catalogPackageLabel, installedHoverLabel } from './catalog-label.ts'
@@ -1102,7 +1102,7 @@ function InstalledDetailsDialog(props: {
   )
 }
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** Plugin marketplace copy. */
     'settings.pluginMarketplace': MarketplaceLocaleKey

@@ -23,7 +23,7 @@ import { en, NS, zh, type SessionHistoryGateKey } from './locales.ts'
 export type { SessionHistoryGateRowInjected, SessionHistoryGateRowProps } from './SessionHistoryGateRow.tsx'
 export type { SessionHistoryGateKey } from './locales.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** The session-history tools gate row's copy. */
     'settings.session-history-gate': SessionHistoryGateKey

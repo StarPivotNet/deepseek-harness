@@ -1,6 +1,6 @@
 /** Selected-rule settings and history panes. */
 import { useEffect, useState, type ReactNode } from 'react'
-import { Button, Menu, Modal } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Menu, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { WorkspaceView } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import { draftToUpdate, formatNextAt, ruleToDraft, type AutomationDraft } from './format.ts'
 import type { AutomationKey } from './locales.ts'

@@ -1,6 +1,6 @@
 // Shared time-label helpers for message clocks and turn metrics.
 
-import type { Translate } from '@deepseek-ai/dsh-client-ui-slots'
+import type { Translate } from '@deepseek-ai/dsh-client-ui-slots/client'
 
 /** The date-and-meridiem share of the conversation dictionary the clock consumes. */
 export type ClockTranslate = Translate<'clock.md' | 'clock.ymd' | 'clock.am' | 'clock.pm'>

@@ -1,7 +1,7 @@
 /** Overlay toast when a newer product release is available. */
 import type { SnapshotStore } from '@deepseek-ai/dsh-client-store'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
-import { Button } from '@deepseek-ai/dsh-client-ui-primitives'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
+import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ProductUpdateUiStatus } from './UpdateRow.tsx'
 import css from './UpdateToast.module.css'
 

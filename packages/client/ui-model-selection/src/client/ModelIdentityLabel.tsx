@@ -14,7 +14,7 @@
 
 import { useEffect } from 'react'
 import type { SnapshotStore } from '@deepseek-ai/dsh-client-store'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 // Type-only: pulls the ui-conversation SlotMap merge (the header actions seat).
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
 // Type-only: merges the requestRoute key into SessionProjectionMap for useProjection.

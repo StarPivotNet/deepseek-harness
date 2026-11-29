@@ -1,7 +1,7 @@
 /** Public session-control directory, stop, and delivery records. */
 
 import type { MessageId } from '@deepseek-ai/dsh-llm'
-import type { SessionId } from '@deepseek-ai/dsh-session'
+import type { SessionId, SessionOrigin } from '@deepseek-ai/dsh-session'
 
 /** Live driver activity for one logical session. */
 export type SessionControlActivity = 'running' | 'idle' | 'ready'
@@ -26,7 +26,7 @@ export interface SessionControlEntry {
   /** Fork or spawn parent, when recorded. */
   parentSessionId?: SessionId
   /** Coarse durable origin used by navigation surfaces. */
-  origin?: 'subagent' | 'automation'
+  origin?: SessionOrigin
   /** Agent preset recorded on the header, when the deployment composes presets. */
   agentPreset?: string
   /** Session creation time in Unix epoch milliseconds. */

@@ -16,7 +16,8 @@ import * as StorageJson from '@deepseek-ai/dsh-storage-json'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import { executeToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
-import * as ToolSessionControl from '@deepseek-ai/dsh-tool-session-control'
+import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
+import * as ToolSessionControl from '@deepseek-ai/dsh-tool-session-control-query'
 import SessionTitle from '@deepseek-ai/dsh-session-title'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import WorkspaceRegistry from '@deepseek-ai/dsh-workspace'
@@ -58,6 +59,7 @@ async function directoryHarness(): Promise<Context> {
   await ctx.plugin(SessionControl)
   await ctx.plugin(SystemPrompt)
   await ctx.plugin(ToolRuntime)
+  await ctx.plugin(NativeToolRegistry)
   await ctx.plugin(ToolSessionControl)
   return ctx
 }
@@ -136,7 +138,7 @@ afterEach(async () => {
 describe('dsh-tool-session-control', () => {
   it('registers directory tools without a workspace registry', async () => {
     const ctx = await directoryHarness()
-    expect(ctx.tools.schemas().map(schema => schema.name).sort()).toEqual([
+    expect(ctx.tools.getAll().map(schema => schema.name).sort()).toEqual([
       'session_control_search',
       'session_control_send',
       'session_control_stop',
@@ -146,7 +148,7 @@ describe('dsh-tool-session-control', () => {
 
   it('registers rename once sessionTitle is present', async () => {
     const ctx = await titleHarness()
-    expect(ctx.tools.schemas().map(schema => schema.name).sort()).toEqual([
+    expect(ctx.tools.getAll().map(schema => schema.name).sort()).toEqual([
       'session_control_rename',
       'session_control_search',
       'session_control_send',
@@ -157,7 +159,7 @@ describe('dsh-tool-session-control', () => {
 
   it('registers library tools once workspaceRegistry is present', async () => {
     const ctx = await harness()
-    expect(ctx.tools.schemas().map(schema => schema.name).sort()).toEqual([
+    expect(ctx.tools.getAll().map(schema => schema.name).sort()).toEqual([
       'session_control_archive',
       'session_control_rehome',
       'session_control_rename',
@@ -570,9 +572,9 @@ describe('dsh-tool-session-control', () => {
     ctx.provide('sessionPersistence', { list: () => Promise.resolve([]) } as never)
     const workspaceFiber = ctx.plugin(WorkspaceRegistry)
     await workspaceFiber
-    expect(ctx.tools.schemas().some(schema => schema.name === 'session_control_workspaces')).toBe(true)
+    expect(ctx.tools.getAll().some(schema => schema.name === 'session_control_workspaces')).toBe(true)
     await workspaceFiber.dispose()
-    expect(ctx.tools.schemas().map(schema => schema.name).sort()).toEqual([
+    expect(ctx.tools.getAll().map(schema => schema.name).sort()).toEqual([
       'session_control_search',
       'session_control_send',
       'session_control_stop',

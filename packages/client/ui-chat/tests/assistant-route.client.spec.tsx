@@ -21,7 +21,7 @@ import type {
 } from '../src/client/contract/chat-nodes.ts'
 import { makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
 import { zh as commonZh } from '@deepseek-ai/dsh-client-locale/src/locales/zh.ts'
-import type { PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { assistantDefinition } from '../src/client/conversation-nodes/assistant.ts'
 import { chatRequestHeaderDefinition } from '../src/client/conversation-nodes/request-header.ts'
 import { chatViewDefinition } from '../src/client/conversation-nodes/chat-snapshot-builder.ts'

@@ -26,7 +26,7 @@ export type {
 } from './store.ts'
 export { AutomationStore, refreshIfLoaded } from './store.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** Host Automation sidebar copy. */
     automation: AutomationKey

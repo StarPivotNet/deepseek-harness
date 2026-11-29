@@ -10,7 +10,7 @@ import type { UsageSectionInjected } from './UsageSection.tsx'
 import { en, zh, type UsageSettingsKey } from './locales.ts'
 export type { UsageSectionInjected, UsageSectionProps } from './UsageSection.tsx'
 export type { UsageSettingsKey } from './locales.ts'
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     'settings.usage': UsageSettingsKey
   }

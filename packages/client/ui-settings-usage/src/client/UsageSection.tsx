@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { UsageOverviewValue } from '@deepseek-ai/dsh-api-remotes/client'
-import { Pill } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import { Pill } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import {
   dayLabel, donutSegments, formatCompactNumber, formatDuration, heatmapCells, heatmapLevel,
   monthLabel, modelColor, polyline, trendDays,

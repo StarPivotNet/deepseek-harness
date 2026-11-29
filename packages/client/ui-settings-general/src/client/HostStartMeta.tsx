@@ -1,7 +1,7 @@
 /**
  * Host-process start time and start count shown in the settings content header.
  */
-import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
+import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import css from './SettingsRoot.module.css'
 import { formatHostStartTime, type HostStartMetaView } from './host-start-meta.ts'
 

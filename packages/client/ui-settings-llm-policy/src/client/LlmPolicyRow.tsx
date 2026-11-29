@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import type { SnapshotStore } from '@deepseek-ai/dsh-client-store'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { LlmPolicySettingsKey } from './locales.ts'
 import css from './LlmPolicyRow.module.css'
 
@@ -141,7 +141,7 @@ export function LlmPolicyRow({
   )
 }
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** Product-wide retry and timeout row copy. */
     'settings.llm-policy': LlmPolicySettingsKey

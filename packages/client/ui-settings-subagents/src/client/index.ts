@@ -21,7 +21,7 @@ export type { DefinitionDraft, DefinitionRow, SubagentsState } from './store.ts'
 export { USER_SUBAGENTS_NS, parseToolList, slugFromName } from './store.ts'
 export { SubagentDeliveryPolicy } from './delivery-policy.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** The Subagents settings page. */
     'settings.subagents': SubagentsKey

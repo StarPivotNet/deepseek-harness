@@ -11,7 +11,7 @@ import type { GitBranchSeatInjected } from './GitBranchSeat.tsx'
 import { GitBranchSeatController } from './seat-store.ts'
 import { en, NS, zh, type GitBranchKey } from './locales.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** Git branch chip copy. */
     'gitBranch': GitBranchKey

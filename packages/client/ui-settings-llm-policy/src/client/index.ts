@@ -22,7 +22,7 @@ export { LlmDefaultPolicyPreference } from './policy.ts'
 /** Namespace owning this feature's settings-row copy. */
 export const SETTINGS_NS = 'settings.llm-policy'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** The product-wide retry and timeout settings row's copy. */
     'settings.llm-policy': LlmPolicySettingsKey

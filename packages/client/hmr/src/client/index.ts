@@ -28,7 +28,7 @@ export {
 /** Namespace owning this feature's settings-row copy. */
 export const SETTINGS_NS = 'settings.hmr'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** The plugin-reload settings row's copy. */
     'settings.hmr': HmrSettingsKey

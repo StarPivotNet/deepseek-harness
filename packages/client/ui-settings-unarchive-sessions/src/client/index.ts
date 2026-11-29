@@ -16,7 +16,7 @@ import { en, zh, type ArchivedSessionsLocaleKey } from './locales.ts'
 export type { ArchivedSessionsSectionInjected, ArchivedSessionsSectionProps } from './ArchivedSessionsSection.tsx'
 export type { ArchivedSessionsLocaleKey } from './locales.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** Archived-session page copy. */
     'settings.archivedSessions': ArchivedSessionsLocaleKey

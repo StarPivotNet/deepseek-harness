@@ -44,8 +44,8 @@ function validateSessionHeader(id: SessionId, input: unknown): SessionHeader {
   if (typeof record.isSeeded !== 'boolean') {
     throw new Error('session header isSeeded must be a boolean')
   }
-  if (record.origin !== undefined && record.origin !== 'subagent' && record.origin !== 'automation') {
-    throw new Error('session header origin must be "subagent" or "automation"')
+  if (record.origin !== undefined && record.origin !== 'subagent' && record.origin !== 'automation' && record.origin !== 'side') {
+    throw new Error('session header origin must be "subagent", "automation", or "side"')
   }
   if (record.delegationDepth !== undefined
     && (typeof record.delegationDepth !== 'number' || !Number.isSafeInteger(record.delegationDepth) || record.delegationDepth < 0)) {

@@ -22,7 +22,7 @@ export type { ProductUpdateLocaleKey } from './locales.ts'
 
 export const NS = 'settings.productUpdate'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** Product-update Settings row and overlay toast copy. */
     'settings.productUpdate': ProductUpdateLocaleKey

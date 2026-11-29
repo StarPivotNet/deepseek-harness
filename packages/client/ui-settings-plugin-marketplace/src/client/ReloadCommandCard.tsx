@@ -1,5 +1,5 @@
 import { useState, useSyncExternalStore, type ReactNode } from 'react'
-import { DisclosureRow, IconApiOutlineMedium, StateDot } from '@deepseek-ai/dsh-client-ui-primitives'
+import { DisclosureRow, IconApiOutlineMedium, StateDot } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { reloadCardCopy, sameReloadProgress, type ReloadCardNode } from './reload-card.ts'
 import type { ReloadProgress } from './ReloadProgressToast.tsx'
 import css from './ReloadCommandCard.module.css'

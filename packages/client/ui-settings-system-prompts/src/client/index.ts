@@ -19,7 +19,7 @@ export type {
 } from './store.ts'
 export { USER_SYSTEM_PROMPTS_NS, bindingFor, slugFromName } from './store.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** The System prompts settings page. */
     'settings.systemPrompts': SystemPromptsKey

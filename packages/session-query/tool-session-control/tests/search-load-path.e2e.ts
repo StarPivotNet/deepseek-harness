@@ -45,7 +45,7 @@ it('returns a recent title match without opening an unrelated broken older log',
     ['@deepseek-ai/dsh-session-control', SessionControl],
     ['@deepseek-ai/dsh-system-prompt', SystemPrompt],
     ['@deepseek-ai/dsh-tools', ToolRuntime],
-    ['@deepseek-ai/dsh-tool-session-control', ToolSessionControl],
+    ['@deepseek-ai/dsh-tool-session-control-query', ToolSessionControl],
   ])
   await writeFile(configPath, [...modules.keys()].map((name) => {
     const lines = [`- name: '${name}'`]

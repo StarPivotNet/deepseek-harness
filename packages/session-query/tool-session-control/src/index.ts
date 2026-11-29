@@ -2,7 +2,7 @@
  * Model-facing search, stop, send, rename, and library adapters over
  * `ctx.sessionControl`, `ctx.sessionTitle`, and `ctx.workspaceRegistry`.
  *
- * @module @deepseek-ai/dsh-tool-session-control
+ * @module @deepseek-ai/dsh-tool-session-control-query
  */
 
 import { realpath, stat } from 'node:fs/promises'

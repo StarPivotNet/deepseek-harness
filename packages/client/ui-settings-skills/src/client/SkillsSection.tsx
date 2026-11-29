@@ -3,8 +3,8 @@ import type { SkillCatalogEntry } from '@deepseek-ai/dsh-api-remotes/client'
 import {
   IconChevronDownOutlineMedium,
   IconSearchOutlineMedium,
-} from '@deepseek-ai/dsh-client-ui-primitives'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { matchesSkill, sourceLabelKey } from './catalog.ts'
 import css from './SkillsSection.module.css'
 

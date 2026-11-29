@@ -1,7 +1,7 @@
 /** One busy-state delivery selector inside the Subagents Behavior group. */
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { IconChevronDownOutlineMedium, Menu } from '@deepseek-ai/dsh-client-ui-primitives'
+import { IconChevronDownOutlineMedium, Menu } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { SubagentBusyDelivery } from '../delivery-settings.ts'
 import type { SubagentsKey } from './locales.ts'
 import css from './DeliveryRow.module.css'

@@ -1,7 +1,7 @@
 /** General Settings row for the session-history tools gate. */
 
 import type { SnapshotStore } from '@deepseek-ai/dsh-client-store'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { SessionHistoryGateKey } from './locales.ts'
 import css from './SessionHistoryGateRow.module.css'
 
@@ -59,7 +59,7 @@ export function SessionHistoryGateRow({
   )
 }
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** The session-history tools gate row's copy. */
     'settings.session-history-gate': SessionHistoryGateKey

@@ -7,10 +7,10 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   Button, IconClockOutlineMedium, IconCloseOutlineMedium, IconPlayOutlineMedium, IconPlusOutlineMedium,
   IconRefreshOutlineMedium, IconTrashOutlineMedium, IconWarningOutlineMedium, Input, Modal, Tooltip,
-} from '@deepseek-ai/dsh-client-ui-primitives'
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { SnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { WorkspaceView } from '@deepseek-ai/dsh-api-workspace-controller/client'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
 import type {} from '@deepseek-ai/dsh-client-ui-session/client'
 import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
