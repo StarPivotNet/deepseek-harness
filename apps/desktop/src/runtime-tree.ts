@@ -195,7 +195,11 @@ export function readDesktopRuntime(root: string): DesktopRuntimeDescriptor {
   }
   const files = value.files as DesktopRuntimeFile[]
   for (const name of ['@deepseek-ai/dsh', DESKTOP_HOST_PACKAGE]) {
-    if (sharedPackages.find(entry => entry.name === name)?.version !== release.version) {
+    const entryVersion = sharedPackages.find(entry => entry.name === name)?.version
+    const isForkRevision = entryVersion !== undefined
+      && release.version.startsWith(`${entryVersion}.`)
+      && /^\d+$/u.test(release.version.slice(entryVersion.length + 1))
+    if (entryVersion !== release.version && !isForkRevision) {
       throw new Error(`desktop runtime: missing or mismatched ${name}`)
     }
   }
