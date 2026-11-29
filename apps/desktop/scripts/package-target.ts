@@ -148,7 +148,8 @@ function writeReleaseRecord(
 ): void {
   const desktopVersion = packageVersion(join(APP_ROOT, 'package.json'), 'desktop package')
   const dshVersion = packageVersion(join(REPOSITORY_ROOT, 'package.json'), 'dsh package')
-  if (desktopVersion !== dshVersion) {
+  const isForkRevision = desktopVersion.startsWith(`${dshVersion}.`) && /^\d+$/u.test(desktopVersion.slice(dshVersion.length + 1))
+  if (desktopVersion !== dshVersion && !isForkRevision) {
     throw new Error(`desktop package: desktop version ${desktopVersion} does not match dsh version ${dshVersion}`)
   }
   const buildVersion = resolveDesktopBuildVersion(environment, dshVersion)
