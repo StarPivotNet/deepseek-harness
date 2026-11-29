@@ -86,7 +86,10 @@ export function parseDesktopCorePackageSet(
   for (const name of RELEASE_PACKAGES) {
     const entry = packages.find(candidate => candidate.name === name)
     if (entry === undefined) throw new Error(`desktop package set: missing ${name}`)
-    if (expectedReleaseVersion !== undefined && entry.version !== expectedReleaseVersion) {
+    const isForkRevision = expectedReleaseVersion !== undefined
+      && expectedReleaseVersion.startsWith(`${entry.version}.`)
+      && /^\d+$/u.test(expectedReleaseVersion.slice(entry.version.length + 1))
+    if (expectedReleaseVersion !== undefined && entry.version !== expectedReleaseVersion && !isForkRevision) {
       throw new Error(`desktop package set: ${name}@${entry.version} does not match Desktop ${expectedReleaseVersion}`)
     }
   }
