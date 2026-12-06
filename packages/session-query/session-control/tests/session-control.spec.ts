@@ -2,7 +2,9 @@ import { describe, expect, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import AgentRegistry from '@deepseek-ai/dsh-agent'
-import SessionStore, { Session, SESSION_FORMAT_VERSION, SessionId } from '@deepseek-ai/dsh-session'
+import SessionStore from '@deepseek-ai/dsh-session-store'
+import { createLiveSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { SESSION_FORMAT_VERSION, SessionId, type Session } from '@deepseek-ai/dsh-session'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import SessionQueryEngine from '@deepseek-ai/dsh-session-query'
 import SessionControl, {
@@ -30,6 +32,7 @@ class TestSessionQueryEngine extends SessionQueryEngine {
 
 async function harness(config?: { searchLimit?: number }): Promise<Context> {
   const ctx = new Context()
+  await ctx.plugin(MemorySessionDataService)
   await ctx.plugin(SessionStore)
   await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(AgentRegistry)
@@ -38,7 +41,7 @@ async function harness(config?: { searchLimit?: number }): Promise<Context> {
   return ctx
 }
 
-function createNamed(
+async function createNamed(
   ctx: Context,
   id: string,
   title: string,
@@ -49,8 +52,8 @@ function createNamed(
     createdAt?: number
     agentPreset?: string
   } = {},
-): Session {
-  const session = ctx.sessions.create(SessionId(id), { meta: extra })
+): Promise<Session> {
+  const session = await createLiveSession(ctx, { id: SessionId(id ), meta: extra })
   session.append('session/title', { title, messageSeqs: [], source: { kind: 'user' } })
   return session
 }
@@ -84,8 +87,8 @@ describe('SessionControl', () => {
 
   it('lists every logical session with live driver status', async () => {
     const ctx = await harness()
-    const live = createNamed(ctx, 'live', 'Live work', { cwd: '/proj' })
-    createNamed(ctx, 'cold', 'Cold archive', {
+    const live = await createNamed(ctx, 'live', 'Live work', { cwd: '/proj' })
+    await createNamed(ctx, 'cold', 'Cold archive', {
       cwd: '/other',
       origin: 'automation',
       parentSession: SessionId('live'),
@@ -112,7 +115,7 @@ describe('SessionControl', () => {
       live: true,
       archived: false,
     })
-    const idle = createNamed(ctx, 'idle', 'Idle work')
+    const idle = await createNamed(ctx, 'idle', 'Idle work')
     await ctx.agents.register(stubAgent(idle, 'idle'))
     await expect(ctx.sessionControl.get(idle.id)).resolves.toMatchObject({ activity: 'idle' })
     await ctx.fiber.dispose()
@@ -120,8 +123,8 @@ describe('SessionControl', () => {
 
   it('filters by id, cwd, and title and honors the result cap', async () => {
     const ctx = await harness({ searchLimit: 1 })
-    createNamed(ctx, 'alpha', 'Design notes', { cwd: '/design', agentPreset: 'web' })
-    createNamed(ctx, 'beta', 'Build log', { cwd: '/build' })
+    await createNamed(ctx, 'alpha', 'Design notes', { cwd: '/design', agentPreset: 'web' })
+    await createNamed(ctx, 'beta', 'Build log', { cwd: '/build' })
 
     await expect(ctx.sessionControl.search({ query: 'design' })).resolves.toEqual([
       expect.objectContaining({ sessionId: SessionId('alpha'), title: 'Design notes' }),
@@ -139,8 +142,8 @@ describe('SessionControl', () => {
   it('stops reading older sessions once a query reaches its result cap', async () => {
     const ctx = await harness()
     try {
-      createNamed(ctx, 'newest', 'Matching title', { createdAt: 2 })
-      createNamed(ctx, 'oldest', 'Matching title', { createdAt: 1 })
+      await createNamed(ctx, 'newest', 'Matching title', { createdAt: 2 })
+      await createNamed(ctx, 'oldest', 'Matching title', { createdAt: 1 })
       const readTitles = ctx.sessionQuery.readTitleSnapshots.bind(ctx.sessionQuery)
       const reads = vi.spyOn(ctx.sessionQuery, 'readTitleSnapshots').mockImplementation((ids, signal) => {
         if (ids.includes(SessionId('oldest'))) throw new Error('unnecessary older log read')
@@ -159,11 +162,11 @@ describe('SessionControl', () => {
   it('continues title matching across batches after archive filtering in newest-first order', async () => {
     const ctx = await harness()
     try {
-      createNamed(ctx, 'archived', 'Needle archived', { createdAt: 6 })
-      createNamed(ctx, 'title-match', 'Needle title', { createdAt: 5 })
-      createNamed(ctx, 'unmatched', 'Other title', { createdAt: 4 })
-      createNamed(ctx, 'cwd-match', 'Folder title', { createdAt: 3, cwd: '/NEEDLE' })
-      createNamed(ctx, 'needle-older', 'Older title', { createdAt: 2 })
+      await createNamed(ctx, 'archived', 'Needle archived', { createdAt: 6 })
+      await createNamed(ctx, 'title-match', 'Needle title', { createdAt: 5 })
+      await createNamed(ctx, 'unmatched', 'Other title', { createdAt: 4 })
+      await createNamed(ctx, 'cwd-match', 'Folder title', { createdAt: 3, cwd: '/NEEDLE' })
+      await createNamed(ctx, 'needle-older', 'Older title', { createdAt: 2 })
       ctx.provide('workspaceRegistry', { archivedSessionIds: [SessionId('archived')] })
       const reads = vi.spyOn(ctx.sessionQuery, 'readTitleSnapshots')
 
@@ -183,9 +186,9 @@ describe('SessionControl', () => {
   it('cancels a later title batch without reading remaining sessions', async () => {
     const ctx = await harness()
     try {
-      createNamed(ctx, 'newest', 'Other title', { createdAt: 3 })
-      createNamed(ctx, 'middle', 'Matching title', { createdAt: 2 })
-      createNamed(ctx, 'oldest', 'Matching title', { createdAt: 1 })
+      await createNamed(ctx, 'newest', 'Other title', { createdAt: 3 })
+      await createNamed(ctx, 'middle', 'Matching title', { createdAt: 2 })
+      await createNamed(ctx, 'oldest', 'Matching title', { createdAt: 1 })
       const controller = new AbortController()
       const readTitles = ctx.sessionQuery.readTitleSnapshots.bind(ctx.sessionQuery)
       const reads = vi.spyOn(ctx.sessionQuery, 'readTitleSnapshots').mockImplementation((ids, signal) => {
@@ -209,7 +212,7 @@ describe('SessionControl', () => {
 
   it('falls back to the session id when the title observation fails', async () => {
     const ctx = await harness()
-    const session = ctx.sessions.create(SessionId('untitled'))
+    const session = await createLiveSession(ctx, { id: SessionId('untitled' ) })
     const spy = vi.spyOn(ctx.sessionQuery, 'readTitleSnapshots').mockResolvedValue([
       { sessionId: session.id, status: 'rejected', reason: new Error('boom') },
     ])
@@ -254,8 +257,8 @@ describe('SessionControl', () => {
 
   it('cancels a live Agent and treats a session-only identity as a no-op', async () => {
     const ctx = await harness()
-    const live = createNamed(ctx, 'live', 'Live')
-    const attached = createNamed(ctx, 'attached', 'Attached')
+    const live = await createNamed(ctx, 'live', 'Live')
+    const attached = await createNamed(ctx, 'attached', 'Attached')
     const agent = stubAgent(live, 'running')
     await ctx.agents.register(agent)
 
@@ -267,7 +270,7 @@ describe('SessionControl', () => {
 
   it('delivers queue and steer messages to a live Agent', async () => {
     const ctx = await harness()
-    const session = createNamed(ctx, 'live', 'Live')
+    const session = await createNamed(ctx, 'live', 'Live')
     const agent = stubAgent(session)
     await ctx.agents.register(agent)
 
@@ -288,7 +291,7 @@ describe('SessionControl', () => {
 
   it('refuses to send to a storage-only or session-only identity', async () => {
     const ctx = await harness()
-    const attached = createNamed(ctx, 'attached', 'Attached')
+    const attached = await createNamed(ctx, 'attached', 'Attached')
     await expect(ctx.sessionControl.send({ sessionId: attached.id, message: 'hi' })).rejects.toEqual(
       expectCode('SESSION_CONTROL_NOT_ATTACHED'),
     )
@@ -303,7 +306,7 @@ describe('SessionControl', () => {
 
   it('maps a throwing followup to SESSION_CONTROL_DELIVERY_FAILED', async () => {
     const ctx = await harness()
-    const session = createNamed(ctx, 'live', 'Live')
+    const session = await createNamed(ctx, 'live', 'Live')
     const agent = stubAgent(session)
     agent.followup = vi.fn(() => {
       throw new Error('inbox closed')
@@ -343,8 +346,8 @@ describe('SessionControl', () => {
 
   it('stamps archived membership from an optional workspace registry', async () => {
     const ctx = await harness()
-    createNamed(ctx, 'kept', 'Kept', { createdAt: 3 })
-    createNamed(ctx, 'gone', 'Gone', { createdAt: 2 })
+    await createNamed(ctx, 'kept', 'Kept', { createdAt: 3 })
+    await createNamed(ctx, 'gone', 'Gone', { createdAt: 2 })
     ctx.provide('workspaceRegistry', { archivedSessionIds: [SessionId('gone')] })
 
     const all = await ctx.sessionControl.search()
@@ -368,9 +371,9 @@ describe('SessionControl', () => {
 
   it('applies limit after the archive filter', async () => {
     const ctx = await harness()
-    createNamed(ctx, 'newest', 'Newest', { createdAt: 3 })
-    createNamed(ctx, 'middle', 'Middle', { createdAt: 2 })
-    createNamed(ctx, 'oldest', 'Oldest', { createdAt: 1 })
+    await createNamed(ctx, 'newest', 'Newest', { createdAt: 3 })
+    await createNamed(ctx, 'middle', 'Middle', { createdAt: 2 })
+    await createNamed(ctx, 'oldest', 'Oldest', { createdAt: 1 })
     ctx.provide('workspaceRegistry', { archivedSessionIds: [SessionId('oldest')] })
 
     await expect(ctx.sessionControl.search({ limit: 1 })).resolves.toEqual([
@@ -384,7 +387,7 @@ describe('SessionControl', () => {
 
   it('treats a missing registry as unarchived and an empty only-filter', async () => {
     const ctx = await harness()
-    createNamed(ctx, 'live', 'Live')
+    await createNamed(ctx, 'live', 'Live')
     await expect(ctx.sessionControl.search({ archive: 'only' })).resolves.toEqual([])
     await expect(ctx.sessionControl.search({ archive: 'exclude' })).resolves.toEqual([
       expect.objectContaining({ sessionId: SessionId('live'), archived: false }),
@@ -402,7 +405,7 @@ describe('SessionControl', () => {
 
   it('completes search under a live abort signal and surfaces a listing fault', async () => {
     const ctx = await harness()
-    createNamed(ctx, 'live', 'Live')
+    await createNamed(ctx, 'live', 'Live')
     await expect(ctx.sessionControl.search({}, new AbortController().signal)).resolves.toEqual([
       expect.objectContaining({ sessionId: SessionId('live') }),
     ])
@@ -422,7 +425,7 @@ describe('SessionControl', () => {
 
   it('rejects when cancellation wins a pending listing', async () => {
     const ctx = await harness()
-    createNamed(ctx, 'live', 'Live')
+    await createNamed(ctx, 'live', 'Live')
     const controller = new AbortController()
     vi.spyOn(ctx.sessionQuery, 'listSessions').mockImplementation(() => new Promise((_resolve, reject) => {
       controller.signal.addEventListener('abort', () => reject(controller.signal.reason), { once: true })
@@ -463,7 +466,7 @@ describe('SessionControl', () => {
 
   it('rejects when abort is observed only inside settleWithCancellation', async () => {
     const ctx = await harness()
-    createNamed(ctx, 'live', 'Live')
+    await createNamed(ctx, 'live', 'Live')
     const signal = new AbortController().signal
     let aborted = false
     Object.defineProperty(signal, 'aborted', { get: () => aborted })

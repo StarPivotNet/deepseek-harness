@@ -15,20 +15,20 @@
   en: 127ea90553cb6af7
   zh: 7b1c5aec8558c684
 /deepseek-harness-desktop/application-overview:
-  en: bb024020723a1462
-  zh: 3c674d80accf1e59
+  en: 18d1b8294a45ee6f
+  zh: d9f24cf06370c297
 /deepseek-harness-desktop/terminal-command:
   en: 988bf8bb84cf7c9a
   zh: 28cefc949c7f52ce
 /deepseek-harness-desktop/closing-the-window-and-quitting:
-  en: bb35a022c37955c9
-  zh: ab2ef22d398d83a0
+  en: da4a9480f63f0507
+  zh: 00ee25759539406b
 /deepseek-harness-desktop/key-technical-decisions:
   en: 19642526da04f108
   zh: 506ea427d46bb38f
 /deepseek-harness-desktop/key-technical-decisions/bundled-workspace-dependencies:
-  en: 238f59b85ded21d4
-  zh: 0f9a07e440594d10
+  en: 2a78ce533d2a9a2b
+  zh: b8d94edf93bbd089
 /deepseek-harness-desktop/bundled-command-runtime:
   en: 372297005b57a08b
   zh: 074a635ac17e4362
@@ -45,8 +45,8 @@
   en: 3918667164e0f93e
   zh: 2e5c2f8de9e715ee
 /deepseek-harness-desktop/develop/startup-onboarding:
-  en: 67dc7ef3e293236a
-  zh: 1b224db684a2d1d7
+  en: ced6252792477e06
+  zh: 99f60c02c2ada0a8
 /deepseek-harness-desktop/develop/welcome-window-appearance:
   en: 617a89aeb28131b9
   zh: 4d84bd5d86501c86
@@ -57,14 +57,14 @@
   en: 80f8f18b571864b6
   zh: 45af1d593b7e1b64
 /deepseek-harness-desktop/updates:
-  en: e786e4a253786978
-  zh: 127352984ada8236
+  en: f43e6ed488edecad
+  zh: 1cd0d156c20af352
 /deepseek-harness-desktop/updates/local-desktop-settings:
-  en: 6782695647f032fa
-  zh: cc38ee72ffaef5ae
+  en: 4309fec655fed1a7
+  zh: 776a10e90a9ce5da
 /deepseek-harness-desktop/updates/mandatory-update-policy:
-  en: 6aa60c616822f03a
-  zh: 5050f169b0e1940e
+  en: 27992faa0c2fc30b
+  zh: d0fcf60a3c776553
 /deepseek-harness-desktop/updates/local-updater-qualification:
   en: 46e16d14db4d3382
   zh: 661c49dda2706a8b
@@ -72,8 +72,8 @@
   en: 8264b135871e8978
   zh: 0939aafb1b2961fc
 /deepseek-harness-desktop/known-limitations:
-  en: b1eeadfefb338056
-  zh: 28683fbdf1e98685
+  en: 862f31d845c15c37
+  zh: 69efcdbfddccae4e
 /deepseek-harness-desktop/dev-note:
   en: 8e26b460ba31f21b
   zh: fbcd0307b3867125

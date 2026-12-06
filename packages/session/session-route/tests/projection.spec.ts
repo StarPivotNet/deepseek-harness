@@ -13,7 +13,9 @@
 import { describe, expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import { ReasoningEffortId } from '@deepseek-ai/dsh-llm'
-import SessionStore, { SessionId } from '@deepseek-ai/dsh-session'
+import SessionStore from '@deepseek-ai/dsh-session-store'
+import { createLiveSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { SessionId } from '@deepseek-ai/dsh-session'
 import type { Session, SessionEvent } from '@deepseek-ai/dsh-session'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import * as SessionRoutePlugin from '@deepseek-ai/dsh-session-route'
@@ -22,10 +24,11 @@ import type { RequestRouteProjection } from '@deepseek-ai/dsh-session-route/type
 
 async function harness(withRoutePlugin: boolean): Promise<{ ctx: Context; session: Session }> {
   const ctx = new Context()
+  await ctx.plugin(MemorySessionDataService)
   await ctx.plugin(SessionStore)
   await ctx.plugin(SessionProjectionRegistry)
   if (withRoutePlugin) await ctx.plugin(SessionRoutePlugin)
-  return { ctx, session: ctx.sessions.create(SessionId('routed')) }
+  return { ctx, session: await createLiveSession(ctx, { id: SessionId('routed' ) }) }
 }
 
 /** One logged request-header payload with the exact LlmCallConfig shape. */

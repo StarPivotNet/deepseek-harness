@@ -39,6 +39,9 @@
       "path": "../../core/session"
     },
     {
+      "path": "../../core/session-store"
+    },
+    {
       "path": "../../extensions/cordis-host-runner"
     },
     {

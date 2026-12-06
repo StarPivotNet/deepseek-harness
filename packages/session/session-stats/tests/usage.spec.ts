@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import { createMessage } from '@deepseek-ai/dsh-llm'
 import type { AssistantStreamRecord, TokenUsage } from '@deepseek-ai/dsh-llm'
-import SessionStore, { SessionId } from '@deepseek-ai/dsh-session'
+import SessionStore from '@deepseek-ai/dsh-session-store'
+import { createLiveSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { SessionId } from '@deepseek-ai/dsh-session'
 import type { Session, SessionEvent } from '@deepseek-ai/dsh-session'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import * as SessionStatsPlugin from '@deepseek-ai/dsh-session-stats'
@@ -12,10 +14,11 @@ import type { SessionUsageProjection } from '../src/types.ts'
 
 async function harness(): Promise<{ ctx: Context; session: Session }> {
   const ctx = new Context()
+  await ctx.plugin(MemorySessionDataService)
   await ctx.plugin(SessionStore)
   await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(SessionStatsPlugin)
-  return { ctx, session: ctx.sessions.create(SessionId('usage')) }
+  return { ctx, session: await createLiveSession(ctx, { id: SessionId('usage' ) }) }
 }
 
 function usage(inputTokens: number, outputTokens: number): TokenUsage {

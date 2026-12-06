@@ -30,6 +30,12 @@
       "path": "../../sandbox/sandbox-policy"
     },
     {
+      "path": "../../core/session-store"
+    },
+    {
+      "path": "../session-data"
+    },
+    {
       "path": "../../session/session-persistence"
     },
     {

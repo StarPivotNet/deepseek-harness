@@ -25,7 +25,7 @@ kind: "package-reference"
 <a id="use-this-package"></a>
 ## 使用本包
 
-通过 profile patch 启用 `@deepseek-ai/dsh-web-app` bundle 中处于禁用状态的 `tool-session-control` 行；[用户指南](../../../docs/user/session-control.zh.md)给出该 patch 以及检查合成后该行的方法。
+通过 profile patch 启用 `@deepseek-ai/dsh-web-app` bundle 中处于禁用状态的 `tool-session-control` 行；[用户指南](../../../docs/user/session-control.md)给出该 patch 以及检查合成后该行的方法。
 
 ### 何时选择
 
@@ -78,7 +78,7 @@ kind: "package-reference"
 <a id="further-exploration"></a>
 ## 进一步探索
 
-- [向另一个 Session 发送消息](../../../docs/user/session-control.zh.md) — 在 Web profile 中启用本工具。
+- [向另一个 Session 发送消息](../../../docs/user/session-control.md) — 在 Web profile 中启用本工具。
 - [API Session Controller](../../api/session-controller/README.zh.md) — 会话激活、恢复与所有权。
 - [subagent 控制](../../subagent/tool-subagent-control/README.zh.md) — subagent 树内的 `send_message`。
 - [工具](../../core/tools/README.zh.md) — 调用、取消和结果记录。

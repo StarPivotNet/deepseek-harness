@@ -409,7 +409,7 @@ export interface StoredModelDiscoveryProfile {
  * @param model - one installed pi-ai model.
  * @returns disclosed reasoning fields, or an empty object.
  */
-function catalogReasoning(model: { reasoning?: unknown; thinkingLevelMap?: Readonly<Record<string, string | null>> }): Pick<LlmDiscoveredModel, 'reasoningEfforts'> {
+function catalogReasoning(model: { reasoning?: unknown; thinkingLevelMap?: Readonly<Record<string, string | null | undefined>> | undefined }): Pick<LlmDiscoveredModel, 'reasoningEfforts'> {
   const map = model.thinkingLevelMap
   if (map === undefined) return {}
   const efforts = Object.entries(map).filter((entry): entry is [string, string] => typeof entry[1] === 'string' && entry[1].length > 0)

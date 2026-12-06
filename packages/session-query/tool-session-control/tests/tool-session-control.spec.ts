@@ -7,7 +7,9 @@ import type { Agent } from '@deepseek-ai/dsh-agent'
 import AgentRegistry from '@deepseek-ai/dsh-agent'
 import { ToolCallId } from '@deepseek-ai/dsh-llm'
 import { dshHomePath } from '@deepseek-ai/dsh-home-paths'
-import SessionStore, { SessionId } from '@deepseek-ai/dsh-session'
+import SessionStore from '@deepseek-ai/dsh-session-store'
+import { createLiveSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { SessionId, type Session } from '@deepseek-ai/dsh-session'
 import SessionQueryEngine from '@deepseek-ai/dsh-session-query'
 import SessionControl from '@deepseek-ai/dsh-session-control'
 import Storage from '@deepseek-ai/dsh-storage'
@@ -53,6 +55,7 @@ async function executeTool(ctx: Context, input: { signal: AbortSignal; callId: T
 async function directoryHarness(): Promise<Context> {
   const ctx = new Context()
   await ctx.plugin(SessionProjectionRegistry)
+  await ctx.plugin(MemorySessionDataService)
   await ctx.plugin(SessionStore)
   await ctx.plugin(AgentRegistry)
   await ctx.plugin(TestSessionQueryEngine)
@@ -103,7 +106,7 @@ function text(result: { content: { type: string; text?: string }[] }): string {
   return result.content.filter(block => block.type === 'text').map(block => block.text).join('')
 }
 
-function idleAgent(session: ReturnType<Context['sessions']['create']>): Agent {
+function idleAgent(session: Session): Agent {
   return {
     id: session.id,
     session,
@@ -177,7 +180,7 @@ describe('dsh-tool-session-control', () => {
 
   it('searches, stops, and sends through the session-control service', async () => {
     const ctx = await directoryHarness()
-    const session = ctx.sessions.create(SessionId('live'))
+    const session = await createLiveSession(ctx, { id: SessionId('live' ) })
     session.append('session/title', { title: 'Live work', messageSeqs: [], source: { kind: 'user' } })
     const agent = idleAgent(session)
     ctx.agents.register(agent)
@@ -200,13 +203,11 @@ describe('dsh-tool-session-control', () => {
     expect(text(sent)).toBe('message queued for session live')
     expect(agent.followup).toHaveBeenCalled()
 
-    ctx.sessions.create(SessionId('child'), {
-      meta: {
-        cwd: '/tmp/child',
-        parentSession: SessionId('live'),
-        origin: 'subagent',
-      },
-    })
+    await createLiveSession(ctx, { id: SessionId('child' ), meta: {
+      cwd: '/tmp/child',
+      parentSession: SessionId('live'),
+      origin: 'subagent',
+    } })
     const empty = await callTool(ctx, 'session_control_search', { query: 'zzz-no-match' })
     expect(text(empty)).toBe('No matching sessions.')
     const child = await callTool(ctx, 'session_control_search', { query: 'child' })
@@ -230,7 +231,7 @@ describe('dsh-tool-session-control', () => {
 
   it('renames a live session and pins a user-source title', async () => {
     const ctx = await titleHarness()
-    const session = ctx.sessions.create(SessionId('named'))
+    const session = await createLiveSession(ctx, { id: SessionId('named' ) })
     const renamed = await callTool(ctx, 'session_control_rename', {
       session_id: 'named',
       title: '  Library tidy  ',
@@ -247,9 +248,7 @@ describe('dsh-tool-session-control', () => {
     expect(empty.isError).toBe(true)
     expect(text(empty)).toContain('visible characters')
 
-    ctx.sessions.create(SessionId('child'), {
-      meta: { parentSession: SessionId('named'), origin: 'subagent' },
-    })
+    await createLiveSession(ctx, { id: SessionId('child' ), meta: { parentSession: SessionId('named'), origin: 'subagent' } })
     const child = await callTool(ctx, 'session_control_rename', {
       session_id: 'child',
       title: 'Child',
@@ -320,7 +319,7 @@ describe('dsh-tool-session-control', () => {
     const ctx = await harness()
     const dir = await makeDir('alpha')
     const workspace = await ctx.workspaceRegistry.create(dir, 'Alpha')
-    const session = ctx.sessions.create(SessionId('kept'), { meta: { cwd: dir } })
+    const session = await createLiveSession(ctx, { id: SessionId('kept' ), meta: { cwd: dir } })
     await workspace.attachSession(session.id)
 
     const listed = await callTool(ctx, 'session_control_workspaces', {})
@@ -416,8 +415,8 @@ describe('dsh-tool-session-control', () => {
     const ctx = await harness()
     const dir = await makeDir('delta')
     const workspace = await ctx.workspaceRegistry.create(dir)
-    const first = ctx.sessions.create(SessionId('first'), { meta: { cwd: dir } })
-    const second = ctx.sessions.create(SessionId('second'), { meta: { cwd: dir } })
+    const first = await createLiveSession(ctx, { id: SessionId('first' ), meta: { cwd: dir } })
+    const second = await createLiveSession(ctx, { id: SessionId('second' ), meta: { cwd: dir } })
     await workspace.attachSession(first.id)
     await workspace.attachSession(second.id)
     expect(workspace.sessionIds).toEqual(['second', 'first'])
@@ -433,7 +432,7 @@ describe('dsh-tool-session-control', () => {
       sessionIds: ['first', 'second'],
     })
 
-    ctx.sessions.create(SessionId('loose'))
+    await createLiveSession(ctx, { id: SessionId('loose' ) })
     const loose = await callTool(ctx, 'session_control_reorder', { session_id: 'loose' })
     expect(loose.isError).toBe(true)
     expect(text(loose)).toContain('ungrouped')
@@ -467,7 +466,7 @@ describe('dsh-tool-session-control', () => {
     const ctx = await harness()
     const oldDir = await makeDir('old-home')
     const newDir = await makeDir('new-home')
-    const session = ctx.sessions.create(SessionId('walker'), { meta: { cwd: oldDir } })
+    const session = await createLiveSession(ctx, { id: SessionId('walker' ), meta: { cwd: oldDir } })
     const origin = await ctx.workspaceRegistry.create(oldDir)
     await origin.attachSession(session.id)
 
@@ -502,13 +501,11 @@ describe('dsh-tool-session-control', () => {
   it('refuses a live subagent session on the Host-absent rehome fallback', async () => {
     const ctx = await harness()
     const dir = await makeDir('child-home')
-    ctx.sessions.create(SessionId('child'), {
-      meta: {
-        cwd: dir,
-        parentSession: SessionId('parent'),
-        origin: 'subagent',
-      },
-    })
+    await createLiveSession(ctx, { id: SessionId('child' ), meta: {
+      cwd: dir,
+      parentSession: SessionId('parent'),
+      origin: 'subagent',
+    } })
     const refused = await callTool(ctx, 'session_control_rehome', {
       session_id: 'child',
       path: dir,
@@ -524,7 +521,7 @@ describe('dsh-tool-session-control', () => {
     const ctx = await harness()
     ctx.provide('apiProxy', { sessions: {} } as never)
     const dir = await makeDir('plain-host')
-    const session = ctx.sessions.create(SessionId('plain'), { meta: { cwd: dir } })
+    const session = await createLiveSession(ctx, { id: SessionId('plain' ), meta: { cwd: dir } })
     const result = await callTool(ctx, 'session_control_rehome', {
       session_id: 'plain',
       path: dir,
@@ -555,7 +552,7 @@ describe('dsh-tool-session-control', () => {
 
     const dir = await makeDir('reorder-throw')
     const workspace = await ctx.workspaceRegistry.create(dir)
-    const session = ctx.sessions.create(SessionId('thrower'), { meta: { cwd: dir } })
+    const session = await createLiveSession(ctx, { id: SessionId('thrower' ), meta: { cwd: dir } })
     await workspace.attachSession(session.id)
     vi.spyOn(workspace, 'insertSessionBefore').mockRejectedValue('plain-throw')
     const failed = await callTool(ctx, 'session_control_reorder', { session_id: 'thrower' })

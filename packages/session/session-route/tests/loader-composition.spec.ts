@@ -13,7 +13,9 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import Loader from '@deepseek-ai/cordis-plugin-loader'
 import Include from '@deepseek-ai/cordis-plugin-include'
-import SessionStore, { SessionId } from '@deepseek-ai/dsh-session'
+import SessionStore from '@deepseek-ai/dsh-session-store'
+import { createLiveSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { SessionId } from '@deepseek-ai/dsh-session'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import * as SessionRoutePlugin from '@deepseek-ai/dsh-session-route'
 
@@ -69,7 +71,8 @@ describe('real Loader composition', () => {
       .map(entry => entry.options.name)
     expect(unloaded).toEqual([])
 
-    const session = loaded.sessions.create(SessionId('composed'))
+    await loaded.plugin(MemorySessionDataService)
+    const session = await createLiveSession(loaded, { id: SessionId('composed' ) })
     session.append('turn/start', { turn: 1 })
     session.append('request/header', {
       header: { config: { provider: 'mock', model: 'mock-xl' } },

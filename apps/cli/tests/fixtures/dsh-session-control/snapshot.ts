@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url'
 import { Context } from '@deepseek-ai/cordis'
 import { agentEvents, type Agent } from '@deepseek-ai/dsh-agent'
-import { unsupportedModel } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { createLiveSession, unsupportedModel } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { ToolCallId } from '@deepseek-ai/dsh-llm'
 import { boot, loadOverlayPatches } from '@deepseek-ai/dsh-app-boot'
 import { SessionId } from '@deepseek-ai/dsh-session'
@@ -19,7 +19,7 @@ const ctx = await boot('dsh-session-control-snapshot', rootConfigPath, [
 
 try {
   const agentId = SessionId('dsh-session-control-snapshot')
-  const session = ctx.sessions.create(agentId, { meta: { cwd: process.cwd() } })
+  const session = await createLiveSession(ctx, { id: agentId, meta: { cwd: process.cwd() } })
   const agent: Agent = {
     ctx: new Context(),
     id: agentId,

@@ -16,6 +16,7 @@ import type { ContentBlock } from '@deepseek-ai/dsh-llm'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import type { GenericCallView, ToolExecution } from '@deepseek-ai/dsh-tools'
 import type {} from '@deepseek-ai/dsh-fs'
+import type { CallFileSelection } from './environment.ts'
 import { assertMediaCapableRoute, resolveRegularReadTarget } from './read-target.ts'
 
 /** Extensions `read_video` accepts; container-header sniffing at the attachment service stays authoritative. */
@@ -118,7 +119,7 @@ function videoReadContent(value: VideoReadValue): ContentBlock[] {
  * @param ctx - the registration scope; execution uses its `fs` service plus
  *   the optional `attachments`/`llm` services.
  */
-export function applyReadVideoTool(ctx: Context): void {
+export function applyReadVideoTool(ctx: Context, selection?: CallFileSelection): void {
   ctx.tools.register(defineTool({
     name: 'read_video',
     description: 'Read an MP4/MKV/MOV video file and return the video itself. '
@@ -159,12 +160,13 @@ export function applyReadVideoTool(ctx: Context): void {
       }
       await assertVideoCapableRoute(ctx, exec, args.file_path)
 
-      const { target, info } = await resolveRegularReadTarget(ctx, exec, args.file_path)
+      const files = selection === undefined ? { fs: ctx.fs, resolveOptions: {} } : await selection.files(exec)
+      const { target, info } = await resolveRegularReadTarget(ctx, files, exec, args.file_path)
 
       // The tool result is one message carrying one video, so the per-message
       // aggregate bound applies beside the per-video bound.
       const byteCap = Math.min(attachments.videoLimits.maxVideoBytes, attachments.videoLimits.maxMessageVideoBytes)
-      const data = await ctx.fs.readBytes(target, exec.signal, byteCap)
+      const data = await files.fs.readBytes(target, exec.signal, byteCap)
       // Persist before returning: the video block must reference a durably
       // committed object by the time the tool/result event is appended.
       let ref: VideoAttachmentRef

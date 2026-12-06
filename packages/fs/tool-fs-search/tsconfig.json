@@ -49,6 +49,9 @@
     },
     {
       "path": "../../util/ripgrep"
+    },
+    {
+      "path": "../../experimental/environment"
     }
   ]
 }

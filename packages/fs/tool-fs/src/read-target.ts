@@ -9,7 +9,7 @@ import type { FsInfo, FsTarget } from '@deepseek-ai/dsh-fs'
 import { ToolContextUnavailableError } from '@deepseek-ai/dsh-tools'
 import type { ToolExecution } from '@deepseek-ai/dsh-tools'
 import { ImageInputError } from './image-error.ts'
-import { sessionResolveOptions } from './session-cwd.ts'
+import type { CallFiles } from './environment.ts'
 
 /**
  * Enforce a strict media-modality gate for the calling route. Resolves the
@@ -48,18 +48,20 @@ export async function assertMediaCapableRoute(
 
 /**
  * Resolve a model-supplied path, observe absence, and require a regular file.
- * @param ctx - the plugin context providing filesystem resolution and observation events.
+ * @param ctx - the plugin context that emits observation events.
+ * @param files - the files of the call's environment.
  * @param exec - the current tool execution, including the owning Agent and cancellation.
  * @param requestedPath - the raw path supplied to the tool.
  * @returns the resolved target and its single stat result.
  */
 export async function resolveRegularReadTarget(
   ctx: Context,
+  files: CallFiles,
   exec: ToolExecution,
   requestedPath: string,
 ): Promise<{ target: FsTarget; info: FsInfo }> {
-  const target = await ctx.fs.resolve(requestedPath, await sessionResolveOptions(ctx, exec))
-  const info = await ctx.fs.stat(target, exec.signal)
+  const target = await files.fs.resolve(requestedPath, files.resolveOptions)
+  const info = await files.fs.stat(target, exec.signal)
   if (info === undefined) {
     ctx.emit('fs/observed', target, { kind: 'absent' }, exec)
     throw new FsError(`cannot read "${target.displayPath}": not found`, 'FS_NOT_FOUND')

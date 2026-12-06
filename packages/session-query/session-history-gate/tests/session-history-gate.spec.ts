@@ -6,13 +6,15 @@ import { createScope } from '@deepseek-ai/dsh-scope'
 import type { Scope } from '@deepseek-ai/dsh-scope'
 import AgentRegistry from '@deepseek-ai/dsh-agent'
 import type { Agent } from '@deepseek-ai/dsh-agent'
-import { Session, SessionId } from '@deepseek-ai/dsh-session'
+import { createUnpublishedSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { SessionId } from '@deepseek-ai/dsh-session'
 import { SettingsProvider } from '@deepseek-ai/dsh-settings'
 import type { SettingsNamespace } from '@deepseek-ai/dsh-settings'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import { ToolCallId } from '@deepseek-ai/dsh-llm'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
+import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 import type { ToolDefinition, ToolExecutionResult } from '@deepseek-ai/dsh-tools'
 import * as gate from '../src/index.ts'
 
@@ -53,6 +55,7 @@ async function base(): Promise<Context> {
   await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(SystemPrompt, {})
   await ctx.plugin(ToolRuntime)
+  await ctx.plugin(NativeToolRegistry)
   await ctx.plugin(AgentRegistry)
   return ctx
 }
@@ -79,14 +82,16 @@ async function mount(options: {
 
 /** Mint a registered Agent whose `ctx` is a real scope keyed by the agent itself. */
 async function scopedAgent(ctx: Context, id: string): Promise<{ agent: Agent; scope: Scope }> {
-  const session = Session.create(SessionId(id))
+  const sessionCtx = new Context()
+  await sessionCtx.plugin(MemorySessionDataService)
+  const session = await createUnpublishedSession(sessionCtx, { id: SessionId(id) })
   const agent = { id: session.id, session, status: 'idle' } as unknown as Agent
   let scope!: Scope
   await ctx.plugin(Object.assign((inner: Context) => {
     scope = createScope(inner, agent)
   }, { inject: ['tools', 'systemPrompt'] }))
   Object.defineProperty(agent, 'ctx', { value: scope.ctx })
-  ctx.agents.register(agent)
+  await ctx.agents.register(agent)
   return { agent, scope }
 }
 
@@ -238,7 +243,8 @@ describe('session-history-gate open', () => {
   it('registers the settings namespace with a live-applied boolean defaulting off', async () => {
     const { ctx } = await mount()
     const descriptor = ctx.settings.describe().find(entry => entry.ns === 'session-history-tools')
-    expect(descriptor).toMatchObject({ applies: 'live', value: { enabled: false } })
+    expect(descriptor).toEqual({ ns: 'session-history-tools' })
+    expect(ctx.settings.get('session-history-tools')).toEqual({ enabled: false })
     await ctx.fiber.dispose()
   })
 })

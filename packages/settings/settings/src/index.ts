@@ -63,7 +63,11 @@ export abstract class SettingsProvider extends Service {
 
   protected abstract persist(ns: SettingsNamespace, section: Record<string, unknown>): Promise<void>
 
-  protected publish(_document: Record<string, unknown>): void {}
+  private loaded: Record<string, unknown> = {}
+
+  protected publish(document: Record<string, unknown>): void {
+    this.loaded = document
+  }
 
   private readonly scopes = new Map<string, { value: unknown; schema?: unknown; owner?: Fiber }>()
 
@@ -77,7 +81,12 @@ export abstract class SettingsProvider extends Service {
   register<T>(ns: string, schema?: unknown, options?: { base?: Partial<T> }): SettingsScope<T> {
     const key = String(ns)
     const fromSchema = typeof schema === 'function' ? (schema as () => T)() : undefined
-    const current = (options?.base ?? fromSchema ?? {}) as T
+    const persisted = this.loaded[key]
+    const base = (options?.base ?? fromSchema ?? {}) as Record<string, unknown>
+    const merged = persisted !== null && typeof persisted === 'object' && !Array.isArray(persisted)
+      ? { ...base, ...(persisted as Record<string, unknown>) }
+      : base
+    const current = (this.validate(key, merged) ?? merged) as T
     const owner = this.ctx.fiber
     this.scopes.set(key, { value: current, schema, owner })
     owner.effect(() => () => {

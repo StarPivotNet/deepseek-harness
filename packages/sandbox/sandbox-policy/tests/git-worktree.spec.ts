@@ -4,7 +4,9 @@ import { mkdtempSync, realpathSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { Session, SESSION_FORMAT_VERSION, SessionId } from '@deepseek-ai/dsh-session'
+import { Context } from '@deepseek-ai/cordis'
+import { createUnpublishedSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { SESSION_FORMAT_VERSION, SessionId, type Session } from '@deepseek-ai/dsh-session'
 import {
   checkoutSessionBranch, createSessionBranch, describeSessionGit, discoverRepoRoot,
   GitWorktreeError, invalidateGitDescribeCache, isValidBranchName, setGitDescribeCacheMs,
@@ -19,7 +21,7 @@ function git(cwd: string, args: string[]): void {
   execFileSync('git', args, { cwd, stdio: 'ignore', windowsHide: true })
 }
 
-function repo(): { cwd: string; session: Session } {
+async function repo(): Promise<{ cwd: string; session: Session }> {
   const cwd = realpathSync(mkdtempSync(join(tmpdir(), 'dsh-git-wt-')))
   git(cwd, ['init', '-b', 'main'])
   git(cwd, ['config', 'user.email', 'dev@example.com'])
@@ -27,15 +29,18 @@ function repo(): { cwd: string; session: Session } {
   writeFileSync(join(cwd, 'README.md'), 'hello\n')
   git(cwd, ['add', '.'])
   git(cwd, ['commit', '-m', 'init'])
-  const session = Session.create(SessionId('s1'), undefined, {
-    version: SESSION_FORMAT_VERSION, id: SessionId('s1'), createdAt: 0, isSeeded: false, cwd,
+  const ctx = new Context()
+  await ctx.plugin(MemorySessionDataService)
+  const session = await createUnpublishedSession(ctx, {
+    id: SessionId('s1'),
+    header: { version: SESSION_FORMAT_VERSION, id: SessionId('s1'), createdAt: 0, isSeeded: false, cwd },
   })
   return { cwd, session }
 }
 
 describe('git-worktree manager', () => {
   it('describes the workspace checkout and isolates a created branch', async () => {
-    const { cwd, session } = repo()
+    const { cwd, session } = await repo()
     const described = await describeSessionGit(cwd, session)
     expect(described.currentBranch).toBe('main')
     expect(described.detached).toBe(false)
@@ -52,7 +57,7 @@ describe('git-worktree manager', () => {
   })
 
   it('rejects an invalid or duplicate branch name', async () => {
-    const { cwd, session } = repo()
+    const { cwd, session } = await repo()
     await expect(createSessionBranch('ws-1', cwd, session, 'has space'))
       .rejects.toMatchObject({ code: 'branch-invalid' })
     await createSessionBranch('ws-1', cwd, session, 'feature')
@@ -62,14 +67,14 @@ describe('git-worktree manager', () => {
   })
 
   it('creates a missing local branch from HEAD when checking it out', async () => {
-    const { cwd, session } = repo()
+    const { cwd, session } = await repo()
     const created = await checkoutSessionBranch('ws-1', cwd, session, 'fresh')
     expect(created.currentBranch).toBe('fresh')
     expect(created.isolated).toBe(true)
   })
 
   it('keeps remote-tracking names distinct from local heads and skips remote HEAD', async () => {
-    const { cwd, session } = repo()
+    const { cwd, session } = await repo()
     git(cwd, ['remote', 'add', 'origin', cwd])
     git(cwd, ['update-ref', 'refs/remotes/origin/main', 'HEAD'])
     git(cwd, ['update-ref', 'refs/remotes/origin/HEAD', 'HEAD'])
@@ -82,7 +87,7 @@ describe('git-worktree manager', () => {
   })
 
   it('labels a uniquely pointed detached HEAD with that ref name', async () => {
-    const { cwd, session } = repo()
+    const { cwd, session } = await repo()
     git(cwd, ['checkout', '--detach', 'HEAD'])
     const described = await describeSessionGit(cwd, session)
     expect(described.workspaceBranch).toBeNull()
@@ -91,7 +96,7 @@ describe('git-worktree manager', () => {
   })
 
   it('labels an ambiguous detached HEAD with the short commit', async () => {
-    const { cwd, session } = repo()
+    const { cwd, session } = await repo()
     git(cwd, ['branch', 'other'])
     git(cwd, ['checkout', '--detach', 'HEAD'])
     const described = await describeSessionGit(cwd, session)
@@ -105,7 +110,7 @@ describe('git-worktree manager', () => {
   })
 
   it('counts uncommitted paths and unpushed commits on the current checkout', async () => {
-    const { cwd, session } = repo()
+    const { cwd, session } = await repo()
     writeFileSync(join(cwd, 'dirty.txt'), 'x\n')
     writeFileSync(join(cwd, 'README.md'), 'changed\n')
     git(cwd, ['commit', '--allow-empty', '-m', 'ahead'])
@@ -123,7 +128,7 @@ describe('git-worktree manager', () => {
   })
 
   it('rejects an invalid checkout name and reuses an existing isolated tree', async () => {
-    const { cwd, session } = repo()
+    const { cwd, session } = await repo()
     await expect(checkoutSessionBranch('ws-1', cwd, session, 'has space'))
       .rejects.toMatchObject({ code: 'branch-invalid' })
     const first = await createSessionBranch('ws-1', cwd, session, 'feature')
@@ -134,7 +139,7 @@ describe('git-worktree manager', () => {
   })
 
   it('checks out a remote-tracking name without inventing a local branch', async () => {
-    const { cwd, session } = repo()
+    const { cwd, session } = await repo()
     git(cwd, ['update-ref', 'refs/remotes/origin/topic', 'HEAD'])
     const checked = await checkoutSessionBranch('ws-1', cwd, session, 'origin/topic')
     expect(checked.currentBranch).toBe('origin/topic')
@@ -143,7 +148,7 @@ describe('git-worktree manager', () => {
   })
 
   it('reuses a successful describe within the TTL and refreshes after expiry or invalidate', async () => {
-    const { cwd, session } = repo()
+    const { cwd, session } = await repo()
     const first = await describeSessionGit(cwd, session, { ttlMs: 500, now: 1_000 })
     expect(first.dirtyCount).toBe(0)
     writeFileSync(join(cwd, 'dirty.txt'), 'x\n')
@@ -162,7 +167,7 @@ describe('git-worktree manager', () => {
   })
 
   it('keys the cache by overlay branch as well as worktree path', async () => {
-    const { cwd, session } = repo()
+    const { cwd, session } = await repo()
     await describeSessionGit(cwd, session, { ttlMs: 500, now: 1_000 })
     writeFileSync(join(cwd, 'dirty.txt'), 'x\n')
     const isolated = await createSessionBranch('ws-1', cwd, session, 'feature')
@@ -173,7 +178,7 @@ describe('git-worktree manager', () => {
   })
 
   it('returns a fresh snapshot after checkout even when a TTL is configured', async () => {
-    const { cwd, session } = repo()
+    const { cwd, session } = await repo()
     setGitDescribeCacheMs(500)
     await describeSessionGit(cwd, session)
     writeFileSync(join(cwd, 'dirty.txt'), 'x\n')

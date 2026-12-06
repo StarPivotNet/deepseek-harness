@@ -108,7 +108,7 @@ export interface ISession {
    */
   readAttachment(
     attachment: ImageAttachmentRef,
-  ): Promise<RemoteResult<{ attachment: ImageAttachmentRef | VideoAttachmentRef; data: Uint8Array }>>
+  ): Promise<RemoteResult<{ attachment: ImageAttachmentRef | VideoAttachmentRef; data: Uint8Array<ArrayBuffer> }>>
   /**
    * Rewrite a settled user prompt in this same session and start a new turn.
    * @param atSeq - current-surface user/message seq being edited.

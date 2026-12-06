@@ -1,8 +1,7 @@
 /**
  * Host Remote owner for the configuration surfaces over the settings-domain
- * seams. Three namespaces: `settings`, the redacted reads and writes of
- * `ctx.settings`, owned by the class below; and `credentials` plus the
- * `systemPrompt` catalog, each mounted from here as its own plugin.
+ * services. Settings owns redacted reads and writes. Its sibling controllers
+ * expose credentials, the model catalog, and the system-prompt catalog.
  *
  * @module @deepseek-ai/dsh-api-settings-controller
  */
@@ -19,10 +18,12 @@ import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typer
 import type { JsonValue } from '@deepseek-ai/dsh-util-values'
 import { z } from 'zod'
 import { CredentialsController } from './credentials.ts'
+import { ModelController } from './models.ts'
 import { SystemPromptCatalog } from './system-prompt.ts'
 import type { SettingsDocumentOpenValue } from './types.ts'
 
 export { CredentialsController } from './credentials.ts'
+export { ModelController } from './models.ts'
 export { SystemPromptCatalog } from './system-prompt.ts'
 export type * from './types.ts'
 
@@ -79,16 +80,19 @@ export class SettingsController extends TypertRemoteService {
   private readonly openTextFile: (path: string, signal: AbortSignal) => Promise<void>
 
   /**
-   * Register the settings namespace and mount the credentials and system-prompt
-   * catalog namespaces beside it. All namespaces stay registered when a provider
-   * is absent so calls can return the configuration API's actionable
-   * missing-provider diagnostic.
+   * Register the settings namespace and mount the credentials, models, and
+   * system-prompt catalog namespaces beside it. Settings, credentials, and
+   * system-prompt stay registered when a provider is absent so calls can return
+   * the configuration API's actionable missing-provider diagnostic; models is
+   * registered only while the LLM registry and the Agent default-model service
+   * are present.
    * @param ctx - Host context where settings and credential providers may be mounted.
    */
   constructor(ctx: Context, internals: SettingsControllerInternals = {}) {
     super(ctx, 'settingsController', { namespace: 'settings' })
     this.openTextFile = internals.openTextFile ?? openNativeTextFile
     ctx.plugin(CredentialsController)
+    ctx.plugin(ModelController)
     ctx.plugin(SystemPromptCatalog)
   }
 

@@ -1,7 +1,8 @@
 import { Context } from '@deepseek-ai/cordis'
 import AgentRegistry from '@deepseek-ai/dsh-agent'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import SessionStore, { SESSION_FORMAT_VERSION, SessionId, SessionLogOffset } from '@deepseek-ai/dsh-session'
+import SessionStore from '@deepseek-ai/dsh-session-store'
+import { SESSION_FORMAT_VERSION, SessionId, SessionLogOffset } from '@deepseek-ai/dsh-session'
 import { SessionQueryError, type SessionObservation } from '@deepseek-ai/dsh-session-query'
 import { describe, expect, it, vi } from 'vitest'
 import { SessionUsageController } from '../src/usage.ts'
@@ -11,6 +12,7 @@ function observation(sessionId: SessionId, usage = EMPTY_SESSION_USAGE): Session
   const events = Object.freeze([])
   const lease = (): SessionObservation => ({
     source: 'live',
+    data: undefined as never,
     header: { version: SESSION_FORMAT_VERSION, id: sessionId, createdAt: 1, isSeeded: false, cwd: '/project' },
     events,
     inheritedEventCount: SessionLogOffset(0),

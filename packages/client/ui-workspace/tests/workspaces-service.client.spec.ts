@@ -186,6 +186,7 @@ class FakeWorkspaces implements IWorkspaces {
   readonly initializeDefault = vi.fn<IWorkspaces['initializeDefault']>(async () => undefined)
   readonly list: MutableSource<WorkspaceSnapshot>
   readonly archiveCalls: SessionId[] = []
+  readonly unarchiveCalls: SessionId[] = []
   onArchive: IWorkspaces['archiveSession'] = async (sessionId) => {
     this.list.update(state => ({
       ...state,
@@ -193,6 +194,14 @@ class FakeWorkspaces implements IWorkspaces {
     }))
   }
 
+  onUnarchive: IWorkspaces['unarchiveSession'] = async (sessionId) => {
+    this.list.update(state => ({
+      ...state,
+      archivedSessionIds: state.archivedSessionIds.filter(id => id !== sessionId),
+    }))
+  }
+
+  readonly archiveAllSessions = vi.fn<IWorkspaces['archiveAllSessions']>(async () => [])
   declare readonly create: IWorkspaces['create']
   declare readonly rename: IWorkspaces['rename']
   declare readonly delete: IWorkspaces['delete']
@@ -216,11 +225,9 @@ class FakeWorkspaces implements IWorkspaces {
     return this.onArchive(sessionId)
   }
 
-  async unarchiveSession(sessionId: SessionId): Promise<void> {
-    this.list.update(state => ({
-      ...state,
-      archivedSessionIds: state.archivedSessionIds.filter(id => id !== sessionId),
-    }))
+  unarchiveSession(sessionId: SessionId): Promise<void> {
+    this.unarchiveCalls.push(sessionId)
+    return this.onUnarchive(sessionId)
   }
 
   async addFolder(workspaceId: WorkspaceId, path: string): Promise<WorkspaceView> {
@@ -1797,6 +1804,32 @@ describe('UiWorkspaceService', () => {
     expect(b.workspaces.archiveCalls).toEqual([idle, idle])
   })
 
+  it('clears the selection only when a Workspace archive includes the selected Session', async () => {
+    const b = bench()
+    b.uiWorkspace.openSession(sid('current'))
+    b.workspaces.archiveAllSessions.mockResolvedValueOnce([sid('other')])
+    await expect(b.uiWorkspace.archiveAllSessions(wid('alpha'))).resolves.toEqual(['other'])
+    expect(b.sessions.retained[0]!.release).not.toHaveBeenCalled()
+
+    b.workspaces.archiveAllSessions.mockResolvedValueOnce([sid('current')])
+    await b.uiWorkspace.archiveAllSessions(wid('alpha'))
+    expect(b.workspaces.archiveAllSessions).toHaveBeenLastCalledWith('alpha')
+    expect(b.sessions.retained[0]!.release).toHaveBeenCalledOnce()
+    // With nothing selected the archive leaves the selection alone.
+    await b.uiWorkspace.archiveAllSessions(wid('alpha'))
+  })
+
+  it('forwards unarchive commands and preserves failures', async () => {
+    const idle = sid('idle')
+    const b = bench()
+
+    await b.uiWorkspace.unarchiveSession(idle)
+    expect(b.workspaces.unarchiveCalls).toEqual([idle])
+
+    b.workspaces.onUnarchive = () => Promise.reject(new Error('unarchive rejected'))
+    await expect(b.uiWorkspace.unarchiveSession(idle)).rejects.toThrow('unarchive rejected')
+    expect(b.workspaces.unarchiveCalls).toEqual([idle, idle])
+  })
   it('passes directory operations to the Host and preserves structured browse failures', async () => {
     const b = bench()
     b.directoryPicker.onPick = () => Promise.resolve({ ok: true, value: '/w/alpha' })
