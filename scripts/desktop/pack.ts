@@ -439,8 +439,13 @@ function prepareDesktopRuntime(platform: DesktopPlatform): PreparedDesktopRuntim
   const targetRoot = join(desktopBuildTargets, target)
   const runtime = join(targetRoot, 'runtime')
   const dsh = join(targetRoot, 'dsh')
-  const nodeEntry = join(runtime, 'node', platform === 'win32' ? 'node.exe' : 'node')
-  for (const [label, path] of [['runtime node', nodeEntry], ['runtime pnpm', join(runtime, 'primary-runtime', 'dependencies', 'pnpm', 'bin', 'pnpm.mjs')], ['dsh node_modules', join(dsh, 'node_modules')]] as const) {
+  const nodeShim = join(runtime, 'bin', 'node')
+  for (const [label, path] of [
+    ['runtime node shim', nodeShim],
+    ['runtime versions', join(runtime, 'versions.json')],
+    ['runtime pnpm', join(runtime, 'primary-runtime', 'dependencies', 'pnpm', 'bin', 'pnpm.mjs')],
+    ['dsh node_modules', join(dsh, 'node_modules')],
+  ] as const) {
     if (!existsSync(path)) throw new Error(`desktop pack: prepared ${label} is missing at ${path}`)
   }
   return { runtime, dsh }
@@ -456,8 +461,13 @@ function reusePreparedRuntime(platform: DesktopPlatform): PreparedDesktopRuntime
   const targetRoot = join(desktopBuildTargets, target)
   const runtime = join(targetRoot, 'runtime')
   const dsh = join(targetRoot, 'dsh')
-  const nodeEntry = join(runtime, 'node', platform === 'win32' ? 'node.exe' : 'node')
-  for (const [label, path] of [['runtime node', nodeEntry], ['runtime pnpm', join(runtime, 'primary-runtime', 'dependencies', 'pnpm', 'bin', 'pnpm.mjs')], ['dsh node_modules', join(dsh, 'node_modules')]] as const) {
+  const nodeShim = join(runtime, 'bin', 'node')
+  for (const [label, path] of [
+    ['runtime node shim', nodeShim],
+    ['runtime versions', join(runtime, 'versions.json')],
+    ['runtime pnpm', join(runtime, 'primary-runtime', 'dependencies', 'pnpm', 'bin', 'pnpm.mjs')],
+    ['dsh node_modules', join(dsh, 'node_modules')],
+  ] as const) {
     if (!existsSync(path)) {
       throw new Error(`desktop pack: --skip-build needs a prepared ${label} at ${path}; run without --skip-build`)
     }
@@ -522,9 +532,18 @@ function writeBuilderConfig(version: string, platform: DesktopPlatform, prepared
     // Native payload files must stay real files on disk for addon loading.
     asarUnpack: [
       '**/*.{node,dylib,dll,so,exe}',
+      '**/*.so.*',
+      '**/spawn-helper',
+      '**/@deepseek-ai/node-addon-system-linux-x64/bin/landlock-run',
+      '**/@vscode/ripgrep-*/bin/rg',
+      '**/node_modules/@deepseek-ai/libreoffice-kit-*/**/*',
+      '**/node_modules/@deepseek-ai/dsh-cua-macos/native/bin/**/*',
+      '**/node_modules/@deepseek-ai/dsh-cua-windows/native/bin/**/*',
+      '**/node_modules/@deepseek-ai/dsh-cua-animations/native/bin/**/*',
     ],
     extraResources: extraResourcesFor(platform, prepared),
     asar: true,
+    electronFuses: { runAsNode: true },
     artifactName: platform === 'darwin'
       ? 'DeepSeek Harness-${version}-mac.${ext}'
       : platform === 'win32'
