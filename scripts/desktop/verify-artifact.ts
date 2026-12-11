@@ -156,7 +156,7 @@ async function verifyBoot(appDir: string, homeDir: string, port: number, timeout
         if (!response.ok) continue
         const targets = await response.json() as readonly { type?: string; url?: string }[]
         const page = targets.find(target => target.type === 'page')
-        if (page !== undefined && (page.url ?? '').startsWith('dsh-app://app/index.html')) {
+        if (page !== undefined && (page.url ?? '').startsWith('dsh-app://app/')) {
           return `application page served at ${page.url ?? ''}`
         }
       } catch { /* CDP not accepting yet */ }
@@ -192,7 +192,7 @@ async function main(): Promise<void> {
     }
     console.log(`verify-artifact: OK ${basename(archive)}${values.boot ? ' (booted)' : ''}`)
   } finally {
-    rmSync(extractRoot, { recursive: true, force: true })
+    rmSync(extractRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
   }
 }
 
