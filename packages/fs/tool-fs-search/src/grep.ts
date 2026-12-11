@@ -17,10 +17,10 @@ import type { GenericCallView, SearchResultView, ToolResult } from '@deepseek-ai
 import type { RetainedItems } from '@deepseek-ai/dsh-output-retention'
 import type { SpillRef } from '@deepseek-ai/dsh-spill'
 import type { GrepMatch } from './search-core.ts'
-import { SearchError, previewLine, retainGrepMatches, runRipgrep, searchRootsFor, toWorkdirRelative, trySaveFormattedResult } from './search-core.ts'
+import { SearchError, classifySearchRun, previewLine, retainGrepMatches, runRipgrep, searchRootsFor, toWorkdirRelative, trySaveFormattedResult, withPartialDiagnostics } from './search-core.ts'
 import { grepSearchMeta, searchViewFromMeta } from './presentation.ts'
 import { acceptedDirectCallValue } from './direct-call.ts'
-import { createEnvironmentSearch } from './environment.ts'
+import { createExecHostSearch } from './exec-host.ts'
 
 /**
  * Default cap on flat matches retained inline by one `grep` call (the
@@ -58,6 +58,13 @@ export interface GrepInput {
   pattern: string
   path?: string
   include?: string
+}
+
+/** The canonical `grep` value a direct call produced, read back for over-cap staging. */
+interface GrepValue {
+  matches: GrepMatch[]
+  /** Diagnostics of a partial search; absent when every path was searched. */
+  incomplete?: string
 }
 
 /**
@@ -277,7 +284,7 @@ export function presentGrepResult(
  * @param caps - the deployment's resolved grep caps (plugin config after defaulting).
  */
 export function applyGrepTool(ctx: Context, caps: GrepToolCaps): void {
-  const searchEnvironment = createEnvironmentSearch(ctx)
+  const searchExecHost = createExecHostSearch(ctx)
   const tool = defineTool({
     name: 'grep',
     guidance: {
@@ -293,7 +300,7 @@ export function applyGrepTool(ctx: Context, caps: GrepToolCaps): void {
       include: { type: 'string', description: 'One glob filter for which files to search (e.g. "*.ts", "*.{js,jsx}"). Not a list; negation is not supported.' },
     },
     timeoutMs: caps.timeoutMs,
-    environment: 'bound',
+    host: 'bound',
     // Matches record no file observation; over-cap spilling runs in model-ordered post-execute.
     isConcurrencySafe: () => true,
     output: {
@@ -314,21 +321,29 @@ export function applyGrepTool(ctx: Context, caps: GrepToolCaps): void {
               },
             },
           },
+          incomplete: {
+            type: 'string',
+            description: "Ripgrep's diagnostics for what it could not search, present only when part of the search "
+              + 'failed; the matches are everything ripgrep found in the paths it could search. Empty when ripgrep '
+              + 'printed no diagnostics.',
+          },
         },
       },
       render: (_args, value) => [{
         type: 'text',
-        text: formatRetainedGrep(retainGrepMatches(value.matches, caps.maxMatches, caps.maxLineBytes)),
+        text: withPartialDiagnostics(
+          formatRetainedGrep(retainGrepMatches(value.matches, caps.maxMatches, caps.maxLineBytes)),
+          value.incomplete,
+        ),
       }],
       presentationMeta: (_args, value) =>
         grepSearchMeta(retainGrepMatches(value.matches, caps.maxMatches, caps.maxLineBytes), caps.maxMetaBytes),
     },
     async execute(args, exec) {
       const input = parseGrepArgs(args)
-      const run = exec.environment === undefined
+      const run = exec.host === undefined
         ? await runRipgrep(ctx, exec, 'grep', buildGrepCommand(input, searchRootsFor(ctx, exec)), caps.rawOutputMaxBytes, caps.graceMs, caps.stderrMaxBytes)
-        : await searchEnvironment(exec, exec.environment, 'grep', buildGrepCommand(input), caps.rawOutputMaxBytes)
-      if (run.noMatches) return { matches: [] }
+        : await searchExecHost(exec, exec.host, 'grep', buildGrepCommand(input), caps.rawOutputMaxBytes)
 
       const all: GrepMatch[] = []
       for (const raw of parseGrepMatches(run.stdout)) {
@@ -339,7 +354,9 @@ export function applyGrepTool(ctx: Context, caps: GrepToolCaps): void {
         }
         all.push(match)
       }
-      return { matches: all }
+      const outcome = classifySearchRun('grep', run, all.length)
+      if (outcome.error !== undefined) throw outcome.error
+      return { matches: all, ...outcome.incomplete !== undefined ? { incomplete: outcome.incomplete } : {} }
     },
     presentCall: presentGrepCall,
     presentResult: presentGrepResult,
@@ -348,7 +365,7 @@ export function applyGrepTool(ctx: Context, caps: GrepToolCaps): void {
 
   ctx.on('tools/post-execute', async (exec, result, next) => {
     const decision = await next()
-    const value = acceptedDirectCallValue(tool, exec, result, decision) as { matches: GrepMatch[] } | undefined
+    const value = acceptedDirectCallValue(tool, exec, result, decision) as GrepValue | undefined
     if (value === undefined) return decision
     const matches = value.matches
     if (matches.length <= caps.maxMatches) return decision
@@ -365,7 +382,10 @@ export function applyGrepTool(ctx: Context, caps: GrepToolCaps): void {
       kind: 'accept',
       content: [{
         type: 'text',
-        text: formatRetainedGrep(retainGrepMatches(matches, caps.maxMatches, caps.maxLineBytes), spillRef),
+        text: withPartialDiagnostics(
+          formatRetainedGrep(retainGrepMatches(matches, caps.maxMatches, caps.maxLineBytes), spillRef),
+          value.incomplete,
+        ),
       }],
       ...decision.additionalContexts !== undefined ? { additionalContexts: decision.additionalContexts } : {},
     }

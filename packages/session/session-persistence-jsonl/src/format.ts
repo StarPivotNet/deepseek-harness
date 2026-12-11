@@ -182,7 +182,8 @@ function isHeaderLine(value: unknown): value is HeaderLine {
     && ((value as { origin?: unknown }).origin === undefined
       || (value as { origin?: unknown }).origin === 'subagent'
       || (value as { origin?: unknown }).origin === 'automation'
-      || (value as { origin?: unknown }).origin === 'side')
+      || (value as { origin?: unknown }).origin === 'side'
+      || (value as { origin?: unknown }).origin === 'rewind')
     && ((value as { agentPreset?: unknown }).agentPreset === undefined
       || typeof (value as { agentPreset?: unknown }).agentPreset === 'string')
   )

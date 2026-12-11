@@ -111,8 +111,8 @@ export interface SessionHeader {
    */
   readonly cwd?: string
   /**
-   * Direct creator of a subagent Session, or the source of a side conversation. Ordinary forks omit this field;
-   * historical ordinary forks may retain their source id here. Presence alone
+   * Direct creator of a subagent Session, or the source of a side conversation or of a rewind child. Ordinary
+   * forks omit this field; historical ordinary forks may retain their source id here. Presence alone
    * does not classify a Session as a subagent; use `origin` for that distinction.
    */
   readonly parentSession?: SessionId
@@ -123,9 +123,13 @@ export interface SessionHeader {
   readonly isSeeded: boolean
   /**
    * Coarse product classification: `subagent` for a subagent child, `automation`
-   * for an Automation fire, or `side` for a side conversation forked from another
-   * Session. Absence means an ordinary Session. This is presentation metadata,
-   * not proof that the Session is continuable or that a rule is still active.
+   * for an Automation fire, `side` for a side conversation forked from another
+   * Session, or `rewind` for a child that takes its source's place after a
+   * retracted message. Absence means an ordinary Session. A `rewind` child is
+   * listed and used like an ordinary Session; it names its archived source as
+   * `parentSession`, so a reader follows the lineage back through archived
+   * sources. This is presentation metadata, not proof that the Session is
+   * continuable or that a rule is still active.
    */
   readonly origin?: SessionOrigin
   /**
@@ -143,8 +147,12 @@ export interface SessionHeader {
   readonly agentPreset?: string
 }
 
-/** Durable product classification of a Session that is not an ordinary top-level Session. */
-export type SessionOrigin = 'subagent' | 'automation' | 'side'
+/**
+ * Durable product classification of a Session that is not an ordinary top-level
+ * Session: a subagent child, an Automation fire, a side conversation, or a
+ * rewind child that takes its source's place.
+ */
+export type SessionOrigin = 'subagent' | 'automation' | 'side' | 'rewind'
 
 /**
  * Caller-supplied storage fields that `SessionDataService.create(id, meta)` and
@@ -153,7 +161,7 @@ export type SessionOrigin = 'subagent' | 'automation' | 'side'
  */
 export interface SessionHeaderMeta {
   readonly cwd?: string
-  /** Direct creator of a subagent Session or source of a side conversation; see {@link SessionHeader.parentSession}. */
+  /** Direct creator of a subagent Session or source of a side conversation or rewind child; see {@link SessionHeader.parentSession}. */
   readonly parentSession?: SessionId
   readonly createdAt?: number
   readonly isSeeded?: boolean

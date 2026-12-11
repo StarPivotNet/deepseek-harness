@@ -8,7 +8,7 @@ import { parseArgs } from 'node:util'
 import { downloadArtifact } from '@electron/get'
 import extractZip from 'extract-zip'
 import { readPrimaryRuntime } from '../../../packages/skill/tool-workspace-dependencies/src/index.ts'
-import { desktopTargetPlatform, resolveDesktopBuildTarget, resolveDesktopTargetBuildPaths } from './desktop-build-paths.mjs'
+import { desktopTargetPlatform, preparedElectronExecutable, resolveDesktopBuildTarget, resolveDesktopTargetBuildPaths } from './desktop-build-paths.mjs'
 import { packagingStep } from './packaging-step.mjs'
 import { preparePrimaryRuntime } from './prepare-primary-runtime.ts'
 import { prepareDesktopCli } from './prepare-cli.ts'
@@ -27,7 +27,7 @@ async function prepareElectron({ platform, arch }: DesktopTarget): Promise<strin
     () => downloadArtifact({ version, platform, arch, artifactName: 'electron', cacheRoot: BUILD_PATHS.downloads }))
   rmSync(BUILD_PATHS.electron, { recursive: true, force: true })
   await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'extract:electron', () => extractZip(archive, { dir: BUILD_PATHS.electron }))
-  const executable = join(BUILD_PATHS.electron, platform === 'win32' ? 'electron.exe' : platform === 'linux' ? 'electron' : 'Electron.app/Contents/MacOS/Electron')
+  const executable = preparedElectronExecutable(BUILD_PATHS.electron, platform)
   return execFileSync(executable, ['-p', 'process.versions.node'], {
     encoding: 'utf8', env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
   }).trim()
@@ -73,21 +73,6 @@ async function main(): Promise<void> {
     node: nodeVersion,
     pnpm,
   }, undefined, 2)}\n`)
-
-  // Host marketplace installs still resolve `node` from RUNTIME_ROOT/node.
-  const packedNode = join(
-    RUNTIME_ROOT,
-    'primary-runtime',
-    'dependencies',
-    'node',
-    'bin',
-    target.platform === 'win32' ? 'node.exe' : 'node',
-  )
-  const destNodeDir = join(RUNTIME_ROOT, 'node')
-  mkdirSync(destNodeDir, { recursive: true })
-  const destNode = join(destNodeDir, target.platform === 'win32' ? 'node.exe' : 'node')
-  cpSync(packedNode, destNode)
-  if (target.platform !== 'win32') chmodSync(destNode, 0o755)
 }
 
 await main()

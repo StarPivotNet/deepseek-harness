@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-tool-session-control-query",
   "description": "Model-facing session directory, library, rename, and delivery tools over ctx.sessionControl, ctx.sessionTitle, and ctx.workspaceRegistry",
-  "version": "0.2.3-alpha.4",
+  "version": "0.3.0-alpha.1",
   "publishConfig": {
     "access": "public"
   },

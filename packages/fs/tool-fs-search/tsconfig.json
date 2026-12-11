@@ -51,7 +51,7 @@
       "path": "../../util/ripgrep"
     },
     {
-      "path": "../../experimental/environment"
+      "path": "../../experimental/exec-host"
     }
   ]
 }

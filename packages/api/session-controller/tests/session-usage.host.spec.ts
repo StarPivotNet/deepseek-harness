@@ -1,5 +1,6 @@
 import { Context } from '@deepseek-ai/cordis'
 import AgentRegistry from '@deepseek-ai/dsh-agent'
+import { MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import SessionStore from '@deepseek-ai/dsh-session-store'
 import { SESSION_FORMAT_VERSION, SessionId, SessionLogOffset } from '@deepseek-ai/dsh-session'
@@ -17,7 +18,7 @@ function observation(sessionId: SessionId, usage = EMPTY_SESSION_USAGE): Session
     events,
     inheritedEventCount: SessionLogOffset(0),
     cursor: -1,
-    projections: { asOfSeq: -1, values: { sessionUsage: usage } },
+    projections: { asOfSeq: -1, values: { sessionUsage: usage }, meta: {} },
     retain: lease,
     [Symbol.dispose]: () => {},
   })
@@ -26,6 +27,7 @@ function observation(sessionId: SessionId, usage = EMPTY_SESSION_USAGE): Session
 
 async function context(): Promise<Context> {
   const ctx = new Context()
+  await ctx.plugin(MemorySessionDataService)
   await ctx.plugin(SessionStore)
   await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(AgentRegistry)
