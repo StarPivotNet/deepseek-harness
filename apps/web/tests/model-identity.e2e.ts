@@ -15,7 +15,7 @@ import { chromium } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
 import { settingsNamespace } from '@deepseek-ai/dsh-settings'
 import { createMessage, createUserMessage, ReasoningEffortId } from '@deepseek-ai/dsh-llm'
-import { Session, SessionId } from '@deepseek-ai/dsh-session'
+import { openSyntheticSession } from './synthetic-session.ts'
 import {
   assertFixtureInventory, captureStableAria, compareOrRefreshGolden, fixtureUserPrompts,
   launchWebScaffold, parseSeedFixture, renderSeedFixture, seedSession, watchConsole,
@@ -62,8 +62,9 @@ const USAGE = { inputTokens: 12, outputTokens: 3, cacheReadTokens: 96 } as const
  * @param headerLine - the borrowed recording's session header line.
  * @returns the seeded-history-layout fixture text.
  */
-function routeSwitchFixture(headerLine: string): string {
-  const session = Session.create(SessionId('model-identity-source'))
+async function routeSwitchFixture(headerLine: string): Promise<string> {
+  await using fixture = await openSyntheticSession('model-identity-source')
+  const { session } = fixture
   session.append('turn/start', { turn: 1 })
   const first = session.append('user/message', createUserMessage({
     content: [{ type: 'text', text: PROMPT_ONE }],
@@ -77,6 +78,7 @@ function routeSwitchFixture(headerLine: string): string {
   session.append('step/start', { turn: 1, step: 1 })
   session.append('request/header', { header: THINK_HEADER, reason: 'initial' })
   session.append('assistant/message', {
+    stream: [],
     turn: 1,
     step: 1,
     message: createMessage({
@@ -96,6 +98,7 @@ function routeSwitchFixture(headerLine: string): string {
   session.append('step/start', { turn: 2, step: 1 })
   session.append('request/header', { header: FLASH_HEADER, reason: 'change' })
   session.append('assistant/message', {
+    stream: [],
     turn: 2,
     step: 1,
     message: createMessage({
@@ -107,7 +110,7 @@ function routeSwitchFixture(headerLine: string): string {
   }, { surfaceOp: 'append' })
   session.append('step/end', { turn: 2, step: 1 })
   session.append('turn/end', { turn: 2, reason: { kind: 'completed' } })
-  return renderSeedFixture(headerLine, session.events)
+  return renderSeedFixture(headerLine, session.snapshotEvents())
 }
 
 describe.skipIf(MODE === 'record')('web e2e: model identity labels read the session log', () => {
@@ -143,7 +146,7 @@ describe.skipIf(MODE === 'record')('web e2e: model identity labels read the sess
       },
     })
     const borrowed = parseSeedFixture(await readFile(BORROWED_SEED, 'utf8'))
-    const raw = routeSwitchFixture(borrowed.headerLine)
+    const raw = await routeSwitchFixture(borrowed.headerLine)
     expect(fixtureUserPrompts(raw), 'route-switch seed must carry both prompts')
       .toEqual([PROMPT_ONE, PROMPT_TWO])
     await seedSession(scaffold, raw, SEED_ID, 'standard')

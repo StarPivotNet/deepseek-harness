@@ -8,7 +8,7 @@ import AgentRegistry from '@deepseek-ai/dsh-agent'
 import { ToolCallId } from '@deepseek-ai/dsh-llm'
 import { dshHomePath } from '@deepseek-ai/dsh-home-paths'
 import SessionStore from '@deepseek-ai/dsh-session-store'
-import { createLiveSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { createLiveSession, MemorySessionDataService, registerTestAgent } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { SessionId, type Session } from '@deepseek-ai/dsh-session'
 import SessionQueryEngine from '@deepseek-ai/dsh-session-query'
 import SessionControl from '@deepseek-ai/dsh-session-control'
@@ -183,7 +183,7 @@ describe('dsh-tool-session-control', () => {
     const session = await createLiveSession(ctx, { id: SessionId('live' ) })
     session.append('session/title', { title: 'Live work', messageSeqs: [], source: { kind: 'user' } })
     const agent = idleAgent(session)
-    ctx.agents.register(agent)
+    await registerTestAgent(ctx, agent)
 
     const listed = await callTool(ctx, 'session_control_search', { query: 'Live' })
     expect(listed.isError).toBe(false)

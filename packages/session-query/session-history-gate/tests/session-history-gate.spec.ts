@@ -6,7 +6,7 @@ import { createScope } from '@deepseek-ai/dsh-scope'
 import type { Scope } from '@deepseek-ai/dsh-scope'
 import AgentRegistry from '@deepseek-ai/dsh-agent'
 import type { Agent } from '@deepseek-ai/dsh-agent'
-import { createUnpublishedSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { createUnpublishedSession, MemorySessionDataService, registerTestAgent } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { SessionId } from '@deepseek-ai/dsh-session'
 import { SettingsProvider } from '@deepseek-ai/dsh-settings'
 import type { SettingsNamespace } from '@deepseek-ai/dsh-settings'
@@ -91,7 +91,7 @@ async function scopedAgent(ctx: Context, id: string): Promise<{ agent: Agent; sc
     scope = createScope(inner, agent)
   }, { inject: ['tools', 'systemPrompt'] }))
   Object.defineProperty(agent, 'ctx', { value: scope.ctx })
-  await ctx.agents.register(agent)
+  await registerTestAgent(ctx, agent)
   return { agent, scope }
 }
 

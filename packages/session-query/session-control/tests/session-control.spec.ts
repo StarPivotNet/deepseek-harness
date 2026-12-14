@@ -3,7 +3,7 @@ import { Context } from '@deepseek-ai/cordis'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import AgentRegistry from '@deepseek-ai/dsh-agent'
 import SessionStore from '@deepseek-ai/dsh-session-store'
-import { createLiveSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { createLiveSession, MemorySessionDataService, registerTestAgent } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { SESSION_FORMAT_VERSION, SessionId, type Session } from '@deepseek-ai/dsh-session'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import SessionQueryEngine from '@deepseek-ai/dsh-session-query'
@@ -93,7 +93,7 @@ describe('SessionControl', () => {
       origin: 'automation',
       parentSession: SessionId('live'),
     })
-    await ctx.agents.register(stubAgent(live, 'running'))
+    await registerTestAgent(ctx, stubAgent(live, 'running'))
 
     const rows = await ctx.sessionControl.search()
     const byId = Object.fromEntries(rows.map(row => [row.sessionId, row]))
@@ -116,7 +116,7 @@ describe('SessionControl', () => {
       archived: false,
     })
     const idle = await createNamed(ctx, 'idle', 'Idle work')
-    await ctx.agents.register(stubAgent(idle, 'idle'))
+    await registerTestAgent(ctx, stubAgent(idle, 'idle'))
     await expect(ctx.sessionControl.get(idle.id)).resolves.toMatchObject({ activity: 'idle' })
     await ctx.fiber.dispose()
   })
@@ -260,7 +260,7 @@ describe('SessionControl', () => {
     const live = await createNamed(ctx, 'live', 'Live')
     const attached = await createNamed(ctx, 'attached', 'Attached')
     const agent = stubAgent(live, 'running')
-    await ctx.agents.register(agent)
+    await registerTestAgent(ctx, agent)
 
     await expect(ctx.sessionControl.stop(live.id)).resolves.toEqual({ accepted: true, attached: true })
     expect(agent.cancel).toHaveBeenCalledWith({ kind: 'user' }, { keepInbox: true })
@@ -272,7 +272,7 @@ describe('SessionControl', () => {
     const ctx = await harness()
     const session = await createNamed(ctx, 'live', 'Live')
     const agent = stubAgent(session)
-    await ctx.agents.register(agent)
+    await registerTestAgent(ctx, agent)
 
     const queued = await ctx.sessionControl.send({ sessionId: session.id, message: 'hello' })
     const steered = await ctx.sessionControl.send({ sessionId: session.id, message: 'now', mode: 'steer' })
@@ -311,7 +311,7 @@ describe('SessionControl', () => {
     agent.followup = vi.fn(() => {
       throw new Error('inbox closed')
     })
-    await ctx.agents.register(agent)
+    await registerTestAgent(ctx, agent)
 
     await expect(ctx.sessionControl.send({ sessionId: session.id, message: 'hi' })).rejects.toEqual(
       expectCode('SESSION_CONTROL_DELIVERY_FAILED'),
