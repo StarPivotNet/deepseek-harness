@@ -716,20 +716,21 @@ describe('recomputing the selection', () => {
       dsh: { bundle: { patch: './cordis.patch.yml' } },
     }))
     file(join(w.baseDir, 'cordis.patch.yml'), '- insert:\n    - id: storage\n      name: storage\n')
-    rmSync(w.profileDir, { recursive: true })
-    initProfile(w.profileDir, [])
+    const profileDir = join(w.root, 'profiles', 'custom')
+    const tree = pathToFileURL(profileDir).href + '/'
+    initProfile(profileDir, [])
     const first = await createRuntimeResolution({
-      installAnchor: w.installAnchor, home: w.root, profile: loadProfileDirectory('dsh', w.profileDir, w.installAnchor),
+      installAnchor: w.installAnchor, home: w.root, profile: loadProfileDirectory('dsh', profileDir, w.installAnchor),
     })
     expect(first.bundlePlugins).toEqual([])
 
-    const manifestPath = join(w.profileDir, 'package.json')
+    const manifestPath = join(profileDir, 'package.json')
     const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as { dsh?: { profile?: { bundles?: string[] } } }
     manifest.dsh = { profile: { bundles: ['@deepseek-ai/dsh-base'] } }
     writeFileSync(manifestPath, JSON.stringify(manifest))
     const second = await first.computeLatestResolution()
     expect(second.bundlePlugins.map(plugin => plugin.name)).toEqual(['storage'])
-    expect(rowDir(second, w.tree, 'storage')).toBe(w.installedStorage)
+    expect(rowDir(second, tree, 'storage')).toBe(w.installedStorage)
     // Enabling a bundle the installation supplies changes no dependency table.
     expect(second.entries).toEqual(first.entries)
     expect(second.localPackageNames).toEqual(first.localPackageNames)
