@@ -49,7 +49,7 @@ Mount the plugin beside the session store and the projection registry when clien
 | `sessionUsage.days` | UTC `YYYY-MM-DD` token and duration rows, plus per-model tokens |
 | `sessionUsage.models` | Whole-log token totals keyed by request-header model id |
 
-Every field is 0 until its first contributing event; the composed registry always serves the key, so clients read the value rather than key presence. Clients render whole-log figures through the projection seam's snapshot and change feed; the reference consumer is the web chat stats strip, whose window fold mirrors these field names as its no-unit fallback.
+Every field starts at 0. Clients receive the whole value through the projection snapshot and change feed. A missing `sessionStats` key means the figures are unavailable. The [Chat composer](../../client/ui-chat/README.md#turn-token-usage) omits the activity control in that case.
 
 ### Failures and recovery
 
@@ -67,7 +67,7 @@ This section explains the fold behind the figures; the observable behavior is fu
 
 ### Design concept
 
-The unit is a pure fold over committed session events: `step/end` is the counted step event because the agent loop appends exactly one per entered step in a `finally`, so completed, failed, cancelled, and max-tokens steps all land one. Counting assembled assistant messages instead would overcount max-tokens usage-host messages (empty content, excluded from the surface) and undercount cancelled steps (aborted before the message assembles). The wall-time folds mirror the client window fold field by field.
+The agent loop appends one `step/end` per entered step. Counting these events includes completed, failed, cancelled and max-tokens steps. A turn counts when its first step closes.
 
 ### Source map
 
@@ -85,10 +85,10 @@ The fold state holds the eight totals plus in-flight boundaries: `lastTurn` (tur
 
 ### Fold rules
 
-- Uninteresting events return the same state reference; the registry's `Object.is` gate keeps the change feed quiet.
+- The registry compares state and view references. Updates to an open step or a pending tool call can publish the same totals again. Clients read each value as a complete set of totals.
 - First-token latency records the first non-empty delta chunk and survives an in-step `llm/retry`.
-- Decode time and tokens accrue only over steps carrying both a first token and a valid provider usage report; malformed usage is ignored like the window fold guards node usage.
-- Tool time pairs `tool/call` → `tool/result` by callId; unresolved calls are dropped at `turn/end` because results land within their turn, and a callId colliding with an `Object` prototype name reads as unmatched.
+- Decode time and tokens accrue only over steps with a first token and a valid provider usage report.
+- Tool time includes each `tool/result` with a recorded `tool/call` for the same call ID. The unit drops pending calls at `turn/end`.
 
 </details>
 
@@ -122,7 +122,7 @@ None; the package never assembles or sends provider requests.
 These limits define what the figures describe and when the unit is absent. They are current package constraints.
 
 - **Steps count work attempted, not visible output** — a step that failed before producing visible content still closes with `step/end` and counts; a step interrupted by a crash counts after the session reloads, when crash recovery appends its synthetic `step/end`.
-- **A cancelled step is counted but untimed** — no assistant message assembles, so its partial stream time enters no wall-time figure; a max-tokens usage-host message conversely contributes model time the surface does not show.
+- **Model timing requires a message.** An interrupted `assistant/message` contributes model time, as does an empty max-tokens message. A cancellation that records only an `assistant/attempt` contributes no model time. Tool timing is independent.
 - **Counts are log-scoped, not surface-scoped** — steps whose messages were later compacted away stay counted; the figures describe the whole session, not the current model-visible surface.
 - **Mounted only where the projection registry is composed** — other assemblies serve no `sessionStats` or `sessionUsage` key, and their consumers fall back to window-scoped counting.
 - **`sessionUsage` calendar rows are UTC** — the Host usage Remote rebases them onto the caller IANA zone before the Settings page renders.
