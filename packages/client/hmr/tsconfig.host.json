@@ -20,7 +20,7 @@
       "path": "../../../vendor/schemastery"
     },
     {
-      "path": "../modules"
+      "path": "../modules/tsconfig.host.json"
     },
     {
       "path": "../../typert/protocol"
@@ -32,7 +32,7 @@
       "path": "../../settings/settings"
     },
     {
-      "path": "../../host/webserver"
+      "path": "../../host/webserver/tsconfig.host.json"
     }
   ]
 }

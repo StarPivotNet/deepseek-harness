@@ -45,7 +45,7 @@
       "path": "../../util/home-paths"
     },
     {
-      "path": "../../experimental/tool-exec-host"
+      "path": "../../experimental/exec-host-policy"
     }
   ]
 }
