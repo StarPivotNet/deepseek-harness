@@ -82,8 +82,11 @@ async function harness(options: {
   })
   ctx.provide('workspaceRegistry', {
     get: (id: WorkspaceId) => id === WORKSPACE
-      ? { path: '/work/project', attachSession: vi.fn(async () => undefined) }
+      ? { defaultEnvironmentId: 'env-1', attachSession: vi.fn(async () => undefined) }
       : undefined,
+    environments: {
+      mainDirectory: () => '/work/project',
+    },
   })
   if (options.presets !== undefined) {
     ctx.provide('agentPresets', {

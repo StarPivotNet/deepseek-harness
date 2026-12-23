@@ -39,6 +39,7 @@ try {
     send: () => {},
     followup: () => {},
     continueFromSurface: () => {},
+    wake: () => {},
     steer: () => {},
     inject: () => { throw new Error('dsh-badge snapshot must receive the catalog at the step boundary') },
     cancel: () => {},

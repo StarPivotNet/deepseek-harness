@@ -50,6 +50,7 @@ export async function externalTestParent(ctx: Context, cwd?: string): Promise<Ag
     send: (message, target) => { inbox.append(target, message) },
     followup: (message) => { inbox.append('next-turn', message) },
     continueFromSurface: () => {},
+    wake: () => {},
     steer: (message) => { inbox.append('next-step', message) },
     inject: (message) => { inbox.append('next-step', message) },
     cancel: (_cause, options) => { if (!options?.keepInbox) inbox.clear() },

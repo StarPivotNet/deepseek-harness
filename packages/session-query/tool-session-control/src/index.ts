@@ -298,7 +298,7 @@ function registerLibraryTools(ctx: Context): void {
         workspaces: ctx.workspaceRegistry.list().map(workspace => ({
           workspaceId: String(workspace.id),
           title: workspace.title,
-          path: workspace.path,
+          path: ctx.workspaceRegistry.environments.mainDirectory(workspace.defaultEnvironmentId),
           hidden: hidden.has(workspace.id),
           sessionIds: workspace.sessionIds.filter(id => !archived.has(id)).map(String),
         })),
@@ -650,7 +650,7 @@ async function rehomeSession(
     }
   }
   await target.attachSession(sessionId)
-  return { workspaceId: String(target.id), path: target.path, cwd: canonical }
+  return { workspaceId: String(target.id), path: ctx.workspaceRegistry.environments.mainDirectory(target.defaultEnvironmentId), cwd: canonical }
 }
 
 /**

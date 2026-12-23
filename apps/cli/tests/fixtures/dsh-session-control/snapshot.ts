@@ -38,6 +38,7 @@ try {
       splice() { return [] },
     },
     status: 'idle',
+    wake() {},
     send: () => {},
     followup: () => {},
     continueFromSurface: () => {},

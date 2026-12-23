@@ -96,6 +96,7 @@ async function stubAgent(rawId: string, supplied?: SessionInterface, suppliedCtx
     send: () => {},
     followup: () => {},
     continueFromSurface: () => {},
+    wake: () => {},
     steer: () => ({ outcome: Promise.resolve({ status: 'rejected' as const }) }),
     inject(input) {
       this.inbox.append('next-step', input)

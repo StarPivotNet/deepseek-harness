@@ -411,7 +411,7 @@ export class AutomationService extends Service {
   }
   private async openSession(rule: StoredAutomationRule) {
     const workspace = await this.requireWorkspace(rule.workspaceId)
-    const cwd = workspace.path
+    const cwd = this.ctx.workspaceRegistry.environments.mainDirectory(workspace.defaultEnvironmentId)
     const sessionId = SessionId(`session-${internals.uuid()}`)
     const presets = this.ctx.get('agentPresets')
     const defaultModel = this.ctx.get('agentDefaultModel')

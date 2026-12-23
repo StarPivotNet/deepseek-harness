@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-redteam",
   "description": "Built-in red-team workspace, preset, skills, tools, and engagement store",
-  "version": "0.3.0-rc.4",
+  "version": "0.4.0-alpha.1",
   "publishConfig": {
     "access": "public"
   },

@@ -1,7 +1,7 @@
 /**
- * The workspace domain declaration: record schema and the `defineDomain` spec
- * the registry opens. The zod schema validates the shipped format at the
- * durability boundary and is the direct source of a future RPC wire projection.
+ * The workspace domain declaration: record schemas and the `defineDomain` spec
+ * the registry opens. The zod schemas validate the stored format at the
+ * durability boundary and are the direct source of a future RPC wire projection.
  * @module @deepseek-ai/dsh-workspace/src/spec
  */
 
@@ -9,31 +9,80 @@ import { z } from 'zod'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { SessionId } from '@deepseek-ai/dsh-session'
 import { defineDomain, domainTable } from '@deepseek-ai/dsh-storage-domain'
-import type { WorkspaceId } from './types.ts'
+import type { EnvironmentId, WorkspaceId } from './types.ts'
 
 /** Workspace id schema at the durable boundary; branding has no runtime representation. */
 const workspaceId = z.string().transform(value => value as WorkspaceId)
 
+/** Environment id schema at the durable boundary; branding has no runtime representation. */
+const environmentId = z.string().transform(value => value as EnvironmentId)
+
 const sessionId = z.string().transform(value => brandString<SessionId>(value))
 
 /**
- * Durable shape of one workspace record. `path` is the `fs.realpath` canon
- * stamped at create and remains the session cwd / primary folder; `folders`
- * is the ordered additional-folder account (defaulted so records written
- * before the field parse unchanged); `sessionIds` is the ordered ownership
- * account (array order is display order); timestamps are ISO-8601 strings.
+ * Stored form of one resource of an environment. `kind` names what the
+ * resource is; a record that lacks it or names another kind is invalid.
+ */
+const environmentResource = z.object({ kind: z.literal('dir'), path: z.string() })
+
+/**
+ * Stored form of one environment. `resources` holds at least one physical
+ * absolute directory and its first entry is the main directory; timestamps
+ * are ISO-8601 strings.
+ */
+export const environmentRecord = z.object({
+  resources: z.tuple([environmentResource], environmentResource),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+})
+
+/** One stored environment record, inferred from {@link environmentRecord}. */
+export type EnvironmentRecord = z.infer<typeof environmentRecord>
+
+/**
+ * Stored form of one workspace record. `defaultEnvironmentId` names the record of
+ * the `environments` table that this workspace owns; `sessionIds` is the
+ * ordered ownership account (array order is display order); timestamps are
+ * ISO-8601 strings.
  */
 export const workspaceRecord = z.object({
-  path: z.string(),
   title: z.string(),
-  folders: z.array(z.string()).default([]),
-  sessionIds: z.array(z.string().transform(value => brandString<SessionId>(value))),
+  defaultEnvironmentId: environmentId,
+  sessionIds: z.array(sessionId),
   createdAt: z.string(),
   updatedAt: z.string(),
 })
 
 /** One stored workspace record, inferred from {@link workspaceRecord}. */
 export type WorkspaceRecord = z.infer<typeof workspaceRecord>
+
+/**
+ * Workspace record of domain version 2, which owned one directory: `path` is
+ * the `fs.realpath` canon stamped at create. The registry rewrites each such
+ * record at startup; no other reader meets one.
+ */
+export const directoryWorkspaceRecord = z.object({
+  path: z.string(),
+  title: z.string(),
+  folders: z.array(z.string()).optional(),
+  sessionIds: z.array(sessionId),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+})
+
+/** One version 2 workspace record, inferred from {@link directoryWorkspaceRecord}. */
+export type DirectoryWorkspaceRecord = z.infer<typeof directoryWorkspaceRecord>
+
+/**
+ * What the `workspaces` table can hold on the medium: a current record, or a
+ * version 2 record until the registry's startup rewrite replaces it. The
+ * current form is tried first, and a version 2 record fails it for want of
+ * `defaultEnvironmentId`.
+ */
+const storedWorkspaceRecord = z.union([workspaceRecord, directoryWorkspaceRecord])
+
+/** One record as the `workspaces` table stores it, inferred from the stored union. */
+export type StoredWorkspaceRecord = z.infer<typeof storedWorkspaceRecord>
 
 /**
  * Recoverable two-write mutation marker. The marker is persisted before the
@@ -46,21 +95,6 @@ const workspacePendingMutation = z.discriminatedUnion('operation', [
 ])
 
 /**
- * One remembered membership-home resolution for one stored session, keyed by
- * the persistence artifact revision it was computed from. `home` records the
- * exact {@link membershipHome} answer — including `undefined` for "no home" —
- * so an unchanged artifact replays from memory instead of a full log read.
- * The value is derived data: dropping or stale-reading it costs one re-inspect.
- */
-export const sessionHomeMemory = z.object({
-  revision: z.string(),
-  home: z.string().optional(),
-})
-
-/** One stored session-home memory, inferred from {@link sessionHomeMemory}. */
-export type SessionHomeMemory = z.infer<typeof sessionHomeMemory>
-
-/**
  * Durable registry state. `initialized` distinguishes a valid empty registry
  * from one that still needs the header-only history bootstrap;
  * `workspaceIds` is the authoritative display order. `archivedSessionIds` is
@@ -69,14 +103,8 @@ export type SessionHomeMemory = z.infer<typeof sessionHomeMemory>
  * position), so the set never participates in the one-owner accounting
  * invariant. `pinnedSessionIds` is the registry-global pin set in pin order
  * (most recently pinned first); pinning and archival are mutually
- * exclusive, so archiving drops the session's pin. `hiddenWorkspaceIds` is the registry-global hidden set layered
- * over registry order: a hidden workspace keeps its `workspaceIds` slot and
- * its `sessionIds` account (showing must restore the position), so the set
- * never participates in the one-owner accounting invariant. `sessionHomes`
- * remembers each stored session's membership-home resolution keyed by its
- * persistence artifact revision, so startup replays an unchanged artifact
- * from memory instead of reading and decoding its full log. All three
- * defaulted sets parse records written before the field exists unchanged.
+ * exclusive, so archiving drops the session's pin. Both session sets are
+ * defaulted so records written before the fields parse unchanged.
  */
 export const workspaceDomainState = z.object({
   initialized: z.boolean(),
@@ -87,31 +115,30 @@ export const workspaceDomainState = z.object({
   pinnedSessionIds: z.array(sessionId).default([]),
   hiddenWorkspaceIds: z.array(workspaceId).default([]),
   pendingMutation: workspacePendingMutation.optional(),
-  sessionHomes: z.record(z.string(), sessionHomeMemory).default({}),
 })
 
 /** Durable registry state inferred from {@link workspaceDomainState}. */
 export type WorkspaceDomainState = z.infer<typeof workspaceDomainState>
 
 /**
- * The workspace domain spec: one `workspaces` table keyed by
- * {@link WorkspaceId} plus the bootstrap/order singleton. The registry opens
- * this through `ctx.storage.domain`; the spec object is the single source of
- * the domain's identity, version, and schemas.
+ * The workspace domain spec: the `workspaces` table keyed by
+ * {@link WorkspaceId}, the `environments` table keyed by {@link EnvironmentId},
+ * and the bootstrap/order singleton. Version 3 gives a workspace a default
+ * environment in place of its directory; a version 2 unit opens too, and the
+ * registry rewrites its records before it serves any. The registry opens this
+ * through `ctx.storage.domain`; the spec object is the single source of the
+ * domain's identity, version, and schemas.
  */
 export const workspaceDomainSpec = defineDomain({
   name: 'workspace',
-  version: 2,
+  version: 3,
+  compatibleVersions: [2],
   global: {
     schema: workspaceDomainState,
-    initial: {
-      initialized: false,
-      workspaceIds: [],
-      archivedSessionIds: [],
-      pinnedSessionIds: [],
-      hiddenWorkspaceIds: [],
-      sessionHomes: {},
-    },
+    initial: { initialized: false, workspaceIds: [], archivedSessionIds: [], pinnedSessionIds: [], hiddenWorkspaceIds: [] },
   },
-  tables: { workspaces: domainTable<WorkspaceId, WorkspaceRecord>(workspaceRecord) },
+  tables: {
+    workspaces: domainTable<WorkspaceId, StoredWorkspaceRecord>(storedWorkspaceRecord),
+    environments: domainTable<EnvironmentId, EnvironmentRecord>(environmentRecord),
+  },
 })

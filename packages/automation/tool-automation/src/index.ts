@@ -342,7 +342,7 @@ function resolveCurrentWorkspace(ctx: Context, cwd: string | undefined) {
   if (cwd === undefined) {
     throw new HarnessError('automation_create needs workspace_id because the current session has no workspace', 'AUTOMATION_WORKSPACE_REQUIRED')
   }
-  const match = ctx.workspaceRegistry.list().find(workspace => workspace.path === cwd)
+  const match = ctx.workspaceRegistry.list().find(workspace => ctx.workspaceRegistry.environments.mainDirectory(workspace.defaultEnvironmentId) === cwd)
   if (match === undefined) {
     throw new HarnessError('automation_create needs workspace_id because the current session workspace is unknown', 'AUTOMATION_WORKSPACE_REQUIRED')
   }

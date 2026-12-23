@@ -27,6 +27,7 @@ env:
   REGISTRY: ghcr.io
   IMAGE_NAME: starpivotnet/deepseek-harness
   DSH_TELEMETRY_DISABLED: '1'
+  DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER: ${{ vars.DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER }}
 
 jobs:
   publish:

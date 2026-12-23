@@ -47,6 +47,7 @@ async function stubAgent(ctx: Context, id: string): Promise<{ agent: Agent; sess
     send: () => {},
     followup: () => {},
     continueFromSurface: () => {},
+    wake: () => {},
     steer: () => {},
     inject: () => {},
     cancel() { status = 'idle' },

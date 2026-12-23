@@ -60,11 +60,15 @@ export class SessionGitController extends TypertRemoteService {
     this.agents = new ApiSessionAgentController(ctx)
   }
 
+  private workspacePath(workspace: Workspace): string {
+    return this.ctx.workspaceRegistry.environments.mainDirectory(workspace.defaultEnvironmentId)
+  }
+
   @Remote('describe')
   async describe(request: GitDescribeRequest): Promise<SessionGitView> {
     if (request.sessionId !== undefined) {
       return this.sessionOp(request.sessionId, (session, workspace) =>
-        describeSessionGit(workspace.path, session).then(viewOf))
+        describeSessionGit(this.workspacePath(workspace), session).then(viewOf))
     }
     if (request.workspaceId === undefined) {
       throw new RemoteError('gateway/bad-request', 'git.describe requires sessionId or workspaceId', {})
@@ -73,23 +77,24 @@ export class SessionGitController extends TypertRemoteService {
     if (workspace === undefined) {
       throw new RemoteError('workspace/not-found', 'workspace "' + String(request.workspaceId) + '" not found', { workspaceId: request.workspaceId })
     }
+    const workspacePath = this.workspacePath(workspace)
     try {
-      return viewOf(await describeSessionGit(workspace.path))
+      return viewOf(await describeSessionGit(workspacePath))
     } catch (error: unknown) {
-      gitFailure(error, workspace.path)
+      gitFailure(error, workspacePath)
     }
   }
 
   @Remote('checkout')
   checkout(request: GitCheckoutRequest): Promise<SessionGitView> {
     return this.sessionOp(request.sessionId, (session, workspace) =>
-      checkoutSessionBranch(workspace.id, workspace.path, session, request.branch).then(viewOf), request.branch)
+      checkoutSessionBranch(workspace.id, this.workspacePath(workspace), session, request.branch).then(viewOf), request.branch)
   }
 
   @Remote('createBranch')
   createBranch(request: GitCheckoutRequest): Promise<SessionGitView> {
     return this.sessionOp(request.sessionId, (session, workspace) =>
-      createSessionBranch(workspace.id, workspace.path, session, request.branch).then(viewOf), request.branch)
+      createSessionBranch(workspace.id, this.workspacePath(workspace), session, request.branch).then(viewOf), request.branch)
   }
 
   private async sessionOp(
@@ -107,14 +112,14 @@ export class SessionGitController extends TypertRemoteService {
       throw new RemoteError('gateway/internal', 'session "' + String(sessionId) + '" has no project cwd', {})
     }
     const workspace = this.ctx.workspaceRegistry.list().find(item => item.sessionIds.includes(session.id))
-      ?? this.ctx.workspaceRegistry.list().find(item => item.path === cwd)
+      ?? this.ctx.workspaceRegistry.list().find(item => this.workspacePath(item) === cwd)
     if (workspace === undefined) {
       throw new RemoteError('workspace/not-found', 'session "' + String(sessionId) + '" is not accounted by a workspace', { workspaceId: '' as WorkspaceId })
     }
     try {
       return await run(session, workspace)
     } catch (error: unknown) {
-      gitFailure(error, workspace.path, branch)
+      gitFailure(error, this.workspacePath(workspace), branch)
     }
   }
 }

@@ -80,6 +80,7 @@ function stubAgentForSession(session: SessionInterface, suppliedCtx?: Context): 
     send: () => {},
     followup: () => {},
     continueFromSurface: () => {},
+    wake: () => {},
     steer: () => {},
     inject(input) { this.inbox.append('next-step', input) },
     cancel() {},

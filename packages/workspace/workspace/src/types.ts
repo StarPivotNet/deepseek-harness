@@ -1,7 +1,8 @@
 /**
- * Public type vocabulary of the workspace entity: the `WorkspaceId` brand and
- * the `Workspace` consumer interface. Types only — the `WorkspaceId` factory
- * lives in `index.ts` (this file carries no runtime code).
+ * Public type vocabulary of the workspace registry: the `WorkspaceId` and
+ * `EnvironmentId` brands, the `Workspace` consumer interface, and the
+ * environment a project owns. Types only — the `WorkspaceId` factory lives
+ * in `index.ts` (this file carries no runtime code).
  * @module @deepseek-ai/dsh-workspace/src/types
  */
 
@@ -10,10 +11,120 @@ import type { SessionHeader, SessionId } from '@deepseek-ai/dsh-session/types'
 import type { TypertResource } from '@deepseek-ai/dsh-typert-protocol'
 
 /**
- * Identifies one workspace record. A generated uuid, never the path: path
- * normalization rewrites paths, and a reference anchor must stay stable.
+ * Identifies one workspace record. A generated uuid, never a directory: the
+ * record names no directory of its own, and a reference anchor must stay stable.
  */
 export type WorkspaceId = Branded<'WorkspaceId'>
+
+/** Identifies one environment. A generated uuid; a Session log stores it as a plain string. */
+export type EnvironmentId = Branded<'EnvironmentId'>
+
+/**
+ * A directory of an environment. Every directory is on this machine, and
+ * the record stores no host.
+ */
+export interface DirectoryResource {
+  /** Discriminant of a directory among the kinds of {@link EnvironmentResource}. */
+  readonly kind: 'dir'
+  /** Physical absolute directory: the `fs.realpath` of the path given when the resource was added. */
+  readonly path: string
+}
+
+/**
+ * One resource of an environment, a union discriminated by `kind`. The only
+ * kind is a directory; a further kind joins the union as a member with its
+ * own `kind` and members, and stored directory records keep their meaning.
+ */
+export type EnvironmentResource = DirectoryResource
+
+/**
+ * One environment: an ordered list of resources. Exactly one workspace
+ * names it as its default environment; the registry creates it with that
+ * workspace and deletes it with that workspace. A Session that follows it
+ * names it by id in its own log and reads its directories from the
+ * registry. The value is an immutable snapshot; a write returns the next
+ * one.
+ */
+export interface Environment {
+  /** Stable record id (generated uuid). */
+  readonly id: EnvironmentId
+
+  /**
+   * The resources, at least one. The first is the main directory, where a
+   * new Session starts; a later change of the order moves no existing
+   * Session. Directories may contain each other.
+   */
+  readonly resources: readonly [EnvironmentResource, ...EnvironmentResource[]]
+
+  /** ISO-8601 creation instant, stamped at create and never rewritten. */
+  readonly createdAt: string
+
+  /** ISO-8601 instant of the last durable change (create counts as one). */
+  readonly updatedAt: string
+}
+
+/**
+ * The environments of the registry (`ctx.workspaceRegistry.environments`).
+ * Reads are synchronous; a write resolves after durability and is ordered
+ * with the registry's workspace writes.
+ */
+export interface EnvironmentStore {
+  /**
+   * Look up an environment by id.
+   * @param id - Environment id.
+   * @returns the current snapshot, or `undefined` when no record has the id.
+   */
+  get(id: EnvironmentId): Environment | undefined
+
+  /**
+   * Read an environment that must exist, such as the default environment of a workspace.
+   * @param id - Environment id.
+   * @returns the current snapshot.
+   * @throws `EnvironmentUnknownError` when no record has the id.
+   */
+  require(id: EnvironmentId): Environment
+
+  /**
+   * Read the main directory of an environment: the directory a new Session
+   * that follows it starts in. For where a workspace starts its Sessions,
+   * pass its `defaultEnvironmentId`. Readers that need this directory call this
+   * method and do not interpret the order of `resources` themselves.
+   * @param id - Environment id.
+   * @returns the physical absolute path of the main directory.
+   * @throws `EnvironmentUnknownError` when no record has the id.
+   */
+  mainDirectory(id: EnvironmentId): string
+
+  /**
+   * Replace the resource list of an environment. The write changes no
+   * Session log: one that follows the environment takes the new directories
+   * when its next turn starts. A directory the record already stores keeps
+   * its stored path without a filesystem check, so a list that still names a
+   * deleted directory stays valid; any other directory is resolved through
+   * `fs.realpath` and stored as that physical path, because the sandbox
+   * refuses a write root that passes through a symlink.
+   * @param id - Environment to change.
+   * @param resources - The complete new list, the main directory first. The `path` of a directory may be any
+   *   fully qualified spelling of it.
+   * @returns the stored environment after the change.
+   * @throws `EnvironmentUnknownError` when no record has the id.
+   * @throws `EnvironmentResourcesInvalidError` when the list is empty, repeats a directory, or names a new entry
+   *   that is not an existing directory. Nothing is written.
+   */
+  setResources(id: EnvironmentId, resources: readonly EnvironmentResource[]): Promise<Environment>
+
+  /**
+   * Report which of the given resources are unavailable on this Host now: a
+   * directory whose path does not resolve to an existing directory, by the
+   * rule {@link setResources} applies to a new entry. The check reads the
+   * filesystem alone and no record, so it also answers for a list that is
+   * not stored. A stored directory can be among them, because a write does
+   * not check the directories a record already holds.
+   * @param resources - Resources to check.
+   * @returns the unavailable ones, in the given order.
+   */
+  unavailable(resources: readonly EnvironmentResource[]): Promise<EnvironmentResource[]>
+}
 
 declare module '@deepseek-ai/dsh-typert-protocol' {
   interface TypertResourceMap {
@@ -60,34 +171,28 @@ export interface SessionActivity {
 }
 
 /**
- * One workspace: a stable id over an existing primary directory, optional
- * additional folders, a display title, and an ordered candidate account of
- * sessions. Membership requires both an id in that account and a session
- * whose canonical effective home equals the workspace path. An existing
- * candidate stays when its fully qualified home cannot resolve because a path
- * component is missing. Consumers only see this interface; the implementation
- * stays private.
+ * One workspace: a stable id, a display title, an ordered account of
+ * Sessions, and the default environment new Sessions of the group start in. The
+ * record names no directory: a Session belongs to the workspace that accounts
+ * its id, whatever directory it works in. Consumers only see this interface;
+ * the implementation stays private.
  */
 export interface Workspace {
   /** Stable record id (generated uuid). */
   readonly id: WorkspaceId
 
   /**
-   * Canonical primary directory path: the `fs.realpath` of the path given at
-   * create time (trailing slashes, `..`, and symlinks all resolved). Session
-   * cwd and membership stay bound to this path. Never rewritten afterwards,
-   * even when the directory disappears (see {@link status}).
+   * Identity of the default environment: the one this workspace owns and its
+   * new Sessions follow. It always names a stored environment, which
+   * `environments.require` reads; `environments.mainDirectory` gives the
+   * directory a new Session of this workspace starts in.
    */
-  readonly path: string
+  readonly defaultEnvironmentId: EnvironmentId
 
   /**
-   * Additional canonical folders in durable add order. Never includes
-   * {@link path}; uniqueness is canonical-path equality. A missing folder
-   * stays listed until {@link removeFolder} removes it.
+   * Display title. Defaults to the final path segment of the directory the workspace was created for, or a
+   * filesystem root's own spelling; duplicates are allowed.
    */
-  readonly folders: readonly string[]
-
-  /** Display title. Defaults to the final path segment, or a filesystem root's own spelling; duplicates are allowed. */
   readonly title: string
 
   /** ISO-8601 creation instant, stamped at create and never rewritten. */
@@ -97,16 +202,12 @@ export interface Workspace {
   readonly updatedAt: string
 
   /**
-   * Header-validated sessions in manually owned order: a new session is
-   * prepended at attach, explicit reordering goes through
-   * `insertSessionBefore`, and activity never reorders. The durable candidate
-   * account is filtered synchronously: missing headers, invalid homes, and
-   * canonical membership-home mismatches are never returned. A fully qualified
-   * home whose realpath or directory stat fails with ENOENT preserves an
-   * existing candidate, including a dangling symlink; other filesystem
-   * failures do not. A subsequent workspace mutation prunes filtered
-   * candidates, not missing-directory candidates. This does not admit new
-   * sessions or recreate directories.
+   * Accounted Sessions in manually owned order: a new Session is prepended at
+   * attach, explicit reordering goes through `insertSessionBefore`, and
+   * activity never reorders. The durable account is filtered synchronously:
+   * an id whose Session header the registry has not indexed is never
+   * returned, and a subsequent mutation prunes it. A Session's directory
+   * decides nothing here.
    */
   readonly sessionIds: readonly SessionId[]
 
@@ -124,14 +225,12 @@ export interface Workspace {
   setTitle(title: string): Promise<void>
 
   /**
-   * Prepend a session to this workspace's candidate account. An already
-   * accounted id resolves without writing, aside from the durable
-   * filtered-candidate prune every accepted mutation performs. A new id's
-   * live or persisted
-   * membership home (last `workspace/home`, else header cwd)
-   * must resolve to an existing directory equal to {@link path};
-   * unknown ids, missing or invalid homes, and mismatches reject without
-   * writing.
+   * Prepend a session to this workspace's account. An already accounted id
+   * resolves without writing, aside from the durable filtered-candidate prune
+   * every accepted mutation performs. A new id must name a live or persisted
+   * Session that no other workspace accounts; an unknown id and an id another
+   * workspace accounts reject without writing. The Session's directory is not
+   * compared with anything.
    * @param sessionId - The session to record.
    * @returns resolution after durability.
    */
@@ -160,33 +259,4 @@ export interface Workspace {
    * @returns resolution after durability.
    */
   detachSession(sessionId: SessionId): Promise<void>
-
-  /**
-   * Live directory check, uncached: whether {@link path} currently exists and
-   * is a directory. A missing directory never mutates the record — the
-   * directory may only be temporarily moved.
-   * @returns `'ok'` when the directory exists, `'missing-dir'` otherwise.
-   */
-  status(): Promise<'ok' | 'missing-dir'>
-
-  /**
-   * Append an existing directory to {@link folders}. The path is
-   * canonicalized through `fs.realpath`; a nonexistent path rejects with the
-   * original error and a non-directory rejects. The primary {@link path} or
-   * an already-accounted folder resolves without writing, aside from the
-   * durable filtered-candidate prune every accepted mutation performs.
-   * @param path - Existing directory to add, in any path spelling.
-   * @returns resolution after durability.
-   */
-  addFolder(path: string): Promise<void>
-
-  /**
-   * Remove one additional folder from {@link folders}. The primary
-   * {@link path} cannot be removed this way. An unaccounted path is
-   * idempotent: it resolves without writing, aside from the durable
-   * filtered-candidate prune every accepted mutation performs.
-   * @param path - Additional folder to remove, in any path spelling.
-   * @returns resolution after durability.
-   */
-  removeFolder(path: string): Promise<void>
 }

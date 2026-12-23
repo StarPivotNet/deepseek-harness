@@ -37,6 +37,7 @@ async function stubAgent(ctx: Context, rawId: string): Promise<Agent> {
     send: () => {},
     followup: () => {},
     continueFromSurface: () => {},
+    wake: () => {},
     steer: () => ({ outcome: Promise.resolve({ status: 'rejected' as const }) }),
     inject: () => {},
     cancel() {},

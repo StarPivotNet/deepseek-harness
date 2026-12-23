@@ -228,13 +228,17 @@ describe('SandboxPolicyService', () => {
   it('includes additional folders from the owning workspace', async () => {
     const ctx = await mounted({ mode: 'workspace-write', workspaceRoot: '/fallback' })
     const extra = resolve('/projects/extra')
+    const primary = resolve('/projects/first')
     ctx.provide('workspaceRegistry', {
       list: () => [{
         id: 'ws-1',
-        path: resolve('/projects/first'),
-        folders: [extra],
+        defaultEnvironmentId: 'env-1',
         sessionIds: ['sess-first'],
       }],
+      environments: {
+        mainDirectory: () => primary,
+        get: () => ({ resources: [{ kind: 'dir', path: primary }, { kind: 'dir', path: extra }] }),
+      },
     } as never)
     expect(ctx.sandboxPolicy.resolve({ session: await session(fixtureCtx, 'sess-first', '/projects/first') })).toEqual({
       mode: 'workspace-write',
@@ -452,17 +456,25 @@ describe('sandbox:policy request context', () => {
 })
 
 describe('workspace:folders request context', () => {
-  function workspace(path: string, folders: string[], sessionIds: string[] = ['sess-folders']) {
-    return { id: 'ws-1', path, folders, sessionIds }
+  function workspaceRegistry(path: string, folders: string[], sessionIds: string[] = ['sess-folders']) {
+    const state = { path, folders }
+    return {
+      state,
+      registry: {
+        list: () => [{ id: 'ws-1', defaultEnvironmentId: 'env-1', sessionIds }],
+        environments: {
+          mainDirectory: () => state.path,
+          get: () => ({ resources: [{ kind: 'dir', path: state.path }, ...state.folders.map(p => ({ kind: 'dir', path: p }))] }),
+        },
+      },
+    }
   }
 
   it.each(['read-only', 'workspace-write', 'danger-full-access'] as const)('lists additional folders under %s', async (mode) => {
     const extra = realpathSync.native(mkdtempSync(join(tmpdir(), 'dsh-policy-extra-')))
     try {
       const ctx = await promptMounted({ mode, workspaceRoot: '/fallback' })
-      ctx.provide('workspaceRegistry', {
-        list: () => [workspace(resolve('/projects/current'), [extra])],
-      } as never)
+      ctx.provide('workspaceRegistry', workspaceRegistry(resolve('/projects/current'), [extra]).registry as never)
       const text = await foldersContext(ctx, await session(fixtureCtx, 'sess-folders', '/projects/current'))
       expect(text).toBe(renderWorkspaceFoldersContext({
         cwd: resolve('/projects/current'),
@@ -477,9 +489,7 @@ describe('workspace:folders request context', () => {
 
   it('omits the map when the owning workspace has no extra folders', async () => {
     const ctx = await promptMounted({ mode: 'danger-full-access' })
-    ctx.provide('workspaceRegistry', {
-      list: () => [workspace(resolve('/projects/current'), [])],
-    } as never)
+    ctx.provide('workspaceRegistry', workspaceRegistry(resolve('/projects/current'), []).registry as never)
     expect(await foldersContext(ctx, await session(fixtureCtx, 'sess-folders', '/projects/current'))).toBe('')
   })
 
@@ -487,9 +497,7 @@ describe('workspace:folders request context', () => {
     const extra = realpathSync.native(mkdtempSync(join(tmpdir(), 'dsh-policy-unattached-')))
     try {
       const ctx = await promptMounted({ mode: 'danger-full-access' })
-      ctx.provide('workspaceRegistry', {
-        list: () => [workspace(resolve('/projects/current'), [extra], [])],
-      } as never)
+      ctx.provide('workspaceRegistry', workspaceRegistry(resolve('/projects/current'), [extra], []).registry as never)
       const text = await foldersContext(ctx, await session(fixtureCtx, 'sess-unattached', '/projects/current'))
       expect(text).toContain(JSON.stringify(extra))
     } finally {
@@ -500,9 +508,7 @@ describe('workspace:folders request context', () => {
   it('marks a vanished additional folder instead of dropping it', async () => {
     const extra = resolve('/projects/vanished-extra')
     const ctx = await promptMounted({ mode: 'read-only' })
-    ctx.provide('workspaceRegistry', {
-      list: () => [workspace(resolve('/projects/current'), [extra])],
-    } as never)
+    ctx.provide('workspaceRegistry', workspaceRegistry(resolve('/projects/current'), [extra]).registry as never)
     const text = await foldersContext(ctx, await session(fixtureCtx, 'sess-folders', '/projects/current'))
     expect(text).toContain(`${JSON.stringify(extra)} (missing)`)
     expect(sessionSearchRoots({
@@ -517,9 +523,7 @@ describe('workspace:folders request context', () => {
     writeFileSync(extra, 'x')
     try {
       const ctx = await promptMounted({ mode: 'read-only' })
-      ctx.provide('workspaceRegistry', {
-        list: () => [workspace(resolve('/projects/current'), [extra])],
-      } as never)
+      ctx.provide('workspaceRegistry', workspaceRegistry(resolve('/projects/current'), [extra]).registry as never)
       expect(await foldersContext(ctx, await session(fixtureCtx, 'sess-folders', '/projects/current')))
         .toContain(`${JSON.stringify(extra)} (missing)`)
     } finally {
@@ -530,11 +534,11 @@ describe('workspace:folders request context', () => {
   it('refreshes the map after the owning workspace folder list changes', async () => {
     const extra = realpathSync.native(mkdtempSync(join(tmpdir(), 'dsh-policy-live-')))
     try {
-      const record = workspace(resolve('/projects/current'), [extra])
+      const { state, registry } = workspaceRegistry(resolve('/projects/current'), [extra])
       const ctx = await promptMounted({ mode: 'danger-full-access' })
-      ctx.provide('workspaceRegistry', { list: () => [record] } as never)
+      ctx.provide('workspaceRegistry', registry as never)
       expect(await foldersContext(ctx, await session(fixtureCtx, 'sess-folders', '/projects/current'))).toContain(JSON.stringify(extra))
-      record.folders = []
+      state.folders = []
       expect(await foldersContext(ctx, await session(fixtureCtx, 'sess-folders', '/projects/current'))).toBe('')
     } finally {
       rmSync(extra, { recursive: true, force: true })
@@ -562,5 +566,39 @@ describe('the sandbox/mode session kit', () => {
     const modeEvents = session.snapshotEvents().filter(e => e.type === 'sandbox/mode')
     expect(modeEvents).toHaveLength(1)
     expect(modeEvents[0]?.data).toEqual({ mode: 'danger-full-access' })
+  })
+})
+
+describe('execution-scoped sandbox mode inheritance', () => {
+  it('inherits execution-scoped mode via parent token, yields to explicit mode, and cleans up on release', async ({ onTestFinished }) => {
+    const ctx = await mounted({ mode: 'read-only' })
+    onTestFinished(() => ctx.fiber.dispose())
+    const active = await session(fixtureCtx, 'exec-inherit')
+    const parentToken = Symbol('run_code')
+
+    expect(ctx.sandboxPolicy.resolve({ session: active, parent: parentToken }).mode).toBe('read-only')
+
+    const release = ctx.sandboxPolicy.registerExecutionMode(parentToken, 'workspace-write')
+    expect(ctx.sandboxPolicy.resolve({ session: active, parent: parentToken }).mode).toBe('workspace-write')
+    expect(ctx.sandboxPolicy.resolve({ session: active, parent: parentToken, mode: 'danger-full-access' }).mode).toBe('danger-full-access')
+
+    release()
+    expect(ctx.sandboxPolicy.resolve({ session: active, parent: parentToken }).mode).toBe('read-only')
+  })
+
+  it('prefers parent execution mode over a non-default session override and restores session mode on release', async ({ onTestFinished }) => {
+    const ctx = await mounted({ mode: 'read-only' })
+    onTestFinished(() => ctx.fiber.dispose())
+    const active = await session(fixtureCtx, 'exec-session-override')
+    setSandboxMode(active, 'workspace-write')
+    const parentToken = Symbol('run_code')
+
+    expect(ctx.sandboxPolicy.resolve({ session: active, parent: parentToken }).mode).toBe('workspace-write')
+
+    const release = ctx.sandboxPolicy.registerExecutionMode(parentToken, 'danger-full-access')
+    expect(ctx.sandboxPolicy.resolve({ session: active, parent: parentToken }).mode).toBe('danger-full-access')
+
+    release()
+    expect(ctx.sandboxPolicy.resolve({ session: active, parent: parentToken }).mode).toBe('workspace-write')
   })
 })

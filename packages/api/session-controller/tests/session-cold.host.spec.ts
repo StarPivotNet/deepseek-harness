@@ -714,6 +714,10 @@ describe('subagent ownership fence', () => {
     if (!queued.ok) expect(queued.error.code).toBe('session/agent-busy')
     expect(updateInbox).not.toHaveBeenCalled()
 
+    const resumed = await remote.resumeQueue(request({ sessionId: originChild.id }))
+    expect(resumed.ok).toBe(false)
+    if (!resumed.ok) expect(resumed.error.code).toBe('session/agent-busy')
+
     const selection = await remote.selectModel(request({
       sessionId: startingChild.id,
       provider: 'p',
@@ -752,6 +756,7 @@ describe('subagent ownership fence', () => {
       options: { provider: 'p', model: 'm' },
       inbox: inboxFor(), status: 'idle', ctx, followup,
       cancel: vi.fn(), whenIdle: () => Promise.resolve(),
+      wake: () => {},
       runMaintenance: async () => { throw new Error('unexpected maintenance') },
       send: vi.fn(), inject: vi.fn(), steer: vi.fn(),
       continueFromSurface: () => ({ outcome: Promise.resolve({ status: 'rejected' as const }) }),
@@ -781,6 +786,7 @@ describe('subagent ownership fence', () => {
       options: { provider: 'p', model: 'm' },
       inbox: inboxFor(), status: 'idle', ctx, followup,
       cancel: vi.fn(), whenIdle: () => Promise.resolve(),
+      wake: () => {},
       runMaintenance: async () => { throw new Error('unexpected maintenance') },
       send: vi.fn(), inject: vi.fn(), steer: vi.fn(),
       continueFromSurface: () => ({ outcome: Promise.resolve({ status: 'rejected' as const }) }),
@@ -920,6 +926,7 @@ describe('sessions.prompt synchronous rejection', () => {
       runMaintenance: async () => { throw new Error('unexpected maintenance') },
       send: vi.fn(),
       inject: vi.fn(),
+      wake: vi.fn(),
       cancel: vi.fn(),
       session,
       model: await modelFor(ctx, session),
@@ -1027,6 +1034,7 @@ describe('sessions.prompt synchronous rejection', () => {
       ctx,
       options: { provider: 'p', model: 'm' },
       cancel: vi.fn(), whenIdle: () => Promise.resolve(),
+      wake: () => {},
       runMaintenance: async () => { throw new Error('unexpected maintenance') },
       send: vi.fn(), inject: vi.fn(),
       followup: () => { throw new Error('agent "session-throwing" lifecycle disposed') },

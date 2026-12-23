@@ -38,8 +38,9 @@ async function harness(options: AgentOptions = INITIAL) {
   const agent: Agent = {
     id: session.id, session, ctx, options, model, status: 'idle',
     get inbox() { return unused() },
-    cancel: unused,
-    continueFromSurface: () => ({ outcome: Promise.resolve({ status: 'rejected' as const }) }), whenIdle: unused, runMaintenance: unused,
+    cancel: unused, whenIdle: unused, runMaintenance: unused,
+    wake: () => {},
+    continueFromSurface: () => ({ outcome: Promise.resolve({ status: 'rejected' as const }) }),
     send: unused, followup: unused, steer: unused, inject: unused,
   }
   const current = () => agent.model.current()

@@ -35,6 +35,7 @@ export type {
   SessionSearchResultItem,
   SessionProjectionSnapshot,
 } from './sessions/manager.ts'
+export type {} from '@deepseek-ai/dsh-working-directory/types'
 export type { Session } from './sessions/session.ts'
 export type {
   ProjectionsBaseline,
@@ -110,9 +111,9 @@ export const inject = [
   'fileUpload',
   'typert',
   'remote',
-  'remote.commands',
-  'remote.session',
-  'remote.subagents',
+  'remote:commands',
+  'remote:session',
+  'remote:subagents',
 ]
 
 /**

@@ -11,6 +11,7 @@ const GUIDANCE = 'automation_create may infer that intent from a direct human re
 
 async function harness() {
   const ctx = new Context()
+  ctx.provide('sessionData', { register: () => () => {} } as never)
   ctx.provide('automation', { list: () => [] })
   ctx.provide('workspaceRegistry', { list: () => [] })
   ctx.provide('agents', { roots: () => [] })
@@ -36,6 +37,7 @@ describe('automation tool guidance', () => {
 
   it('describes create as inferred Host Automation intent', async () => {
     const ctx = new Context()
+    ctx.provide('sessionData', { register: () => () => {} } as never)
     ctx.provide('automation', { list: () => [] })
     ctx.provide('workspaceRegistry', { list: () => [] })
     ctx.provide('agents', { roots: () => [] })

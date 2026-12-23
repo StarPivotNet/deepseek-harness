@@ -328,7 +328,7 @@ describe('dsh-tool-session-control', () => {
       workspaces: [{
         workspaceId: workspace.id,
         title: 'Alpha',
-        path: workspace.path,
+        path: ctx.workspaceRegistry.environments.mainDirectory(workspace.defaultEnvironmentId),
         hidden: false,
         sessionIds: ['kept'],
       }],

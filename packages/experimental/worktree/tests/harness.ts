@@ -58,7 +58,7 @@ async function stubAgent(ctx: Context, cwd: string, name: string, inherited: rea
   return {
     id, session, options: {}, status: 'idle', ctx: scope.ctx, model: unsupportedModel(),
     inbox: unsupportedInbox(),
-    send() {}, followup() {}, steer() {}, inject() {}, continueFromSurface() {}, cancel() {},
+    send() {}, followup() {}, steer() {}, inject() {}, wake() {}, continueFromSurface() {}, cancel() {},
     whenIdle: async () => {}, runMaintenance: task => task(new AbortController().signal),
   }
 }
