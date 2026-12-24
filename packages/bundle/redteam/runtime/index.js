@@ -21,9 +21,9 @@ export const inject = []
 /** 模式下拉里的预设 id（目录名 / registry id）。 */
 const REDTEAM_PRESET_ID = 'redteam'
 
-/** 插件根目录（lib/redteam → 上两级）。 */
+/** 插件根目录（runtime/ 或 lib/ → 上一级）。 */
 export function packagePaths() {
-  const root = fileURLToPath(new URL('../..', import.meta.url))
+  const root = fileURLToPath(new URL('..', import.meta.url))
   return {
     root,
     presets: join(root, 'presets'),
@@ -180,7 +180,7 @@ function needsCompositionRepair(presetFile) {
   if (!existsSync(presetFile)) return true
   try {
     const text = readFileSync(presetFile, 'utf8')
-    if (!text.includes('id: workflow-ptc')) return true
+    if (text.includes('toolFilter:') || text.includes('backgroundMode:') || text.includes('modelSelectionSettings:')) return true
     if (/name:\s*'@deepseek-ai\/dsh-workflow-worker-thread'[\s\S]{0,80}?config:\s*\n\s*provider:\s*spawn/.test(text)
       && !/name:\s*'@deepseek-ai\/dsh-workflow-worker-thread'\s*\n\s*disabled:\s*true/.test(text)) {
       return true

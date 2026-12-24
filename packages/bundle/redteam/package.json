@@ -21,15 +21,15 @@
     },
     "./store": {
       "types": "./lib/types/store.d.ts",
-      "default": "./lib/runtime/store.js"
+      "default": "./runtime/store.js"
     },
     "./tools": {
       "types": "./lib/types/tools.d.ts",
-      "default": "./lib/runtime/tools.js"
+      "default": "./runtime/tools.js"
     },
     "./ui": {
       "types": "./lib/types/ui.d.ts",
-      "default": "./lib/runtime/ui.js"
+      "default": "./runtime/ui.js"
     },
     "./src/*": "./src/*",
     "./runtime/*": "./runtime/*",
@@ -52,7 +52,7 @@
   "license": "MIT",
   "engines": {
     "node": ">=22.19",
-    "dsh": "0.2.2-rc.2"
+    "dsh": ">=0.2.2-rc.2"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "workspace:~"

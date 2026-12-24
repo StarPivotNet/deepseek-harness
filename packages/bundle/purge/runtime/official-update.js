@@ -6,7 +6,7 @@ const MARKER_NAME = "dsh-purge-reapply-asar";
 
 function harnessExeName(exe) {
   const base = path.basename(String(exe || "")).toLowerCase();
-  return base === "deepseek harness.exe" || base === "deepseek-harness.exe";
+  return base === "deepseekharness.exe" || base === "deepseek harness.exe" || base === "deepseek-harness.exe";
 }
 
 export function upgradeMarkerPath(exe) {

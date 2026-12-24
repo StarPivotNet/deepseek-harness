@@ -76,7 +76,7 @@ function spawnRestartHelper(helper, payload, exitAfter = 250) {
  */
 export function scheduleRestart(request, _ctx, options = {}) {
   const openBrowser = options.openBrowser ?? (request != null);
-  const helper = fileURLToPath(new URL("./restart-web.js", import.meta.url));
+  const helper = fileURLToPath(new URL("../runtime/restart-web.js", import.meta.url));
   spawnRestartHelper(helper, {
     kind: "web",
     execPath: process.execPath,
@@ -90,7 +90,7 @@ export function scheduleRestart(request, _ctx, options = {}) {
 }
 
 export function scheduleCleanupRestart({ request, restartArgv: argv, cleanup = [] } = {}) {
-  const src = fileURLToPath(new URL("./uninstall-restart.js", import.meta.url));
+  const src = fileURLToPath(new URL("../runtime/uninstall-restart.js", import.meta.url));
   const dest = path.join(os.tmpdir(), `dsh-purge-uninst-${process.pid}.mjs`);
   fs.copyFileSync(src, dest);
   spawnRestartHelper(dest, {

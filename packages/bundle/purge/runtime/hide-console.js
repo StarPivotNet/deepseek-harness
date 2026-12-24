@@ -1,8 +1,9 @@
+import builtinNodeFs from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { isAsarSealedPath } from "./desktop.js";
-import { diskFs, fsFor } from "./extract-asar.js";
+import { fsFor } from "./extract-asar.js";
 
 const MARK = "__dshPurgeHideConsole";
 const IMPORT_MARK = "dsh-purge-hide-console";
@@ -245,10 +246,8 @@ export function installHideConsoleIntoBin(aiBase, { fs, path: nodePath } = {}) {
   const facadeSide = p.join(root, "lib", "dsh-purge-child-process-hide.mjs");
   if (isAsarSealedPath(root) || isAsarSealedPath(binJs)) return "sealed_asar";
 
-  const facadeSrc = diskFs().readFileSync(
-    fileURLToPath(new URL("./child-process-hide.mjs", import.meta.url)),
-    "utf8",
-  );
+  const facadePath = fileURLToPath(new URL("../runtime/child-process-hide.mjs", import.meta.url));
+  const facadeSrc = builtinNodeFs.readFileSync(facadePath, "utf8");
   nodeFs.writeFileSync(facadeSide, facadeSrc, "utf8");
   nodeFs.writeFileSync(side, hideConsoleEntrySource(), "utf8");
 

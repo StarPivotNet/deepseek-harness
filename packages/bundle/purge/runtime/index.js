@@ -1470,7 +1470,7 @@ async function handleSkillsCommand(rawInput) {
 
 const PACKAGE_VERSION = (() => {
   try {
-    return JSON.parse(createRequire(import.meta.url)("../package.json", "utf8")).version || "";
+    return JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8")).version || "";
   } catch {
     return "";
   }

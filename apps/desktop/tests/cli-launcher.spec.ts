@@ -75,6 +75,19 @@ it('copies the POSIX launcher for linux-x64 AppImage packaging', async () => {
   expect(launcher).toContain('MacOS/DeepSeek Harness')
 })
 
+it('copies the Windows launcher supporting both executable names and unpacked app fallback', async () => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'dsh-cli-win32-')))
+  onTestFinished(async () => {
+    await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
+  })
+  prepareDesktopCli(join(root, 'cli'), 'win32')
+  const launcher = readFileSync(join(root, 'cli', 'bin', 'dsh.cmd'), 'utf8')
+  expect(launcher).toContain('DeepSeekHarness.exe')
+  expect(launcher).toContain('DeepSeek Harness.exe')
+  expect(launcher).toContain('app\\dsh\\node_modules\\@deepseek-ai\\dsh-desktop-host\\lib\\cli.js')
+  expect(launcher).toContain('app.asar\\dsh\\node_modules\\@deepseek-ai\\dsh-desktop-host\\lib\\cli.js')
+})
+
 it('preserves common arguments, cwd, environment, binary input, stderr and exit status', async () => {
   const f = fixture()
   const args = ['plugin', '--profile', 'desktop', 'hello world', '中文 🚀', '']

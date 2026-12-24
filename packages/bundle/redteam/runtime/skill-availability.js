@@ -112,7 +112,7 @@ export function bundledSkillSummaries() {
   const here = dirname(fileURLToPath(import.meta.url))
   /* 两个候选 home 都扫：宿主按 dshHomePath 列技能时用的是它自己的 home，
      只扫 env 那一份会在分叉的机器上"装了却列不出来"。 */
-  const dirs = [join(here, '..', '..', 'skills', 'redteam')]
+  const dirs = [join(here, '..', 'skills', 'redteam'), join(here, '..', '..', 'skills', 'redteam')]
   for (const home of dshHomeCandidates()) {
     const dir = join(home, 'redteam', 'skills')
     if (!dirs.includes(dir)) dirs.push(dir)

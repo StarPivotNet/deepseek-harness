@@ -49,11 +49,11 @@ function dshHomeCandidates() {
 function resolvePluginSkillsDir() {
   const candidates = []
   try {
-    const root = fileURLToPath(new URL('../..', import.meta.url))
+    const root = fileURLToPath(new URL('..', import.meta.url))
     candidates.push(join(root, 'skills', 'redteam'))
   } catch { /* ignore */ }
   try {
-    candidates.push(resolve(fileURLToPath(new URL('../../skills/redteam/', import.meta.url))))
+    candidates.push(resolve(fileURLToPath(new URL('../skills/redteam/', import.meta.url))))
   } catch { /* ignore */ }
   /* installBundledSkills 落盘位置：包内路径失效时仍能列出技能。两个候选 home 都探。 */
   for (const home of dshHomeCandidates()) {
@@ -67,7 +67,8 @@ function resolvePluginSkillsDir() {
     if (!raw) continue
     try {
       if (!existsSync(raw)) continue
-      const real = realpathSync(raw)
+      let real = raw
+      try { real = realpathSync(raw) } catch { real = raw }
       const md = readdirSync(real).filter((f) => f.endsWith('.md'))
       if (md.length > 0 || /skills[/\\]redteam$/i.test(real) || /[/\\]skills$/i.test(real)) return real
     } catch { /* try next */ }
@@ -663,7 +664,7 @@ export function apply(ctx) {
         /* 官方桌面端：Origin 常为 app:// / null，Host 仍是 127.0.0.1:port */
         if (hostLocal) {
           if (origin === undefined || origin === '' || origin === 'null') return true
-          if (typeof origin === 'string' && /^app:/i.test(origin)) return true
+          if (typeof origin === 'string' && /^(?:dsh-)?app:/i.test(origin)) return true
           try {
             const oh = new URL(origin).host
             if (oh === host || oh === '' ) return true

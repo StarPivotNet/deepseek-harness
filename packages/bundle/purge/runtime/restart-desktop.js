@@ -184,7 +184,7 @@ function listPosixPids(exe) {
 function listDesktopPids(exe = info.execPath) {
   if (process.platform === "darwin") return listDarwinPids(exe);
   if (process.platform !== "win32") return listPosixPids(exe);
-  const images = ["DeepSeek Harness.exe", "DSH Desktop.exe"];
+  const images = ["DeepSeekHarness.exe", "DeepSeek Harness.exe", "DSH Desktop.exe"];
   const pids = [];
   for (const image of images) {
     try {

@@ -1,3 +1,4 @@
+import builtinNodeFs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { execFileSync, spawn } from "node:child_process";
@@ -130,8 +131,10 @@ export function looksLikeDesktopName(p) {
 }
 
 const OFFICIAL_HARNESS_BASES = new Set([
+  "deepseekharness.exe",
   "deepseek harness.exe",
   "deepseek-harness.exe",
+  "deepseekharness",
   "deepseek harness",
   "deepseek-harness",
 ]);
@@ -231,6 +234,7 @@ export function appDirForExecutable(exe) {
 function exeCandidatesBeside(dir) {
   if (!dir) return [];
   return [
+    path.join(dir, "DeepSeekHarness.exe"),
     path.join(dir, "DeepSeek Harness.exe"),
     path.join(dir, "deepseek-harness.exe"),
     path.join(dir, "DeepSeek Harness"),
@@ -307,7 +311,7 @@ function trustedInstallDir(dir) {
 
 const REGISTRY_INSTALL_SCRIPT = `
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
-$names = @('DeepSeek Harness','DSH Desktop')
+$names = @('DeepSeekHarness','DeepSeek Harness','DSH Desktop')
 $roots = @(
   'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall',
   'HKLM:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall',
@@ -439,7 +443,7 @@ function walkParentsForOfficialExe(start, maxUp = 8) {
 
 const PROCESS_EXE_SCRIPT = `
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
-$re = 'DeepSeek Harness\\.exe$|deepseek-harness\\.exe$|DSH Desktop\\.exe$'
+$re = 'DeepSeekHarness\\.exe$|DeepSeek Harness\\.exe$|deepseek-harness\\.exe$|DSH Desktop\\.exe$'
 $paths = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
   Where-Object { $_.ExecutablePath -and $_.ExecutablePath -match $re } |
   Select-Object -ExpandProperty ExecutablePath)
@@ -833,6 +837,11 @@ function helperEnv(payload) {
 // 第一次 restart 的 crash dialog 是 Electron 内存版本滞后的必然代价,无法避免。
 
 function spawnHelper(helper, payload, opts = {}) {
+  if (isAsarSealedPath(helper)) {
+    const staged = path.join(os.tmpdir(), "dsh-purge-helper-" + process.pid + "-" + path.basename(helper));
+    fs.writeFileSync(staged, builtinNodeFs.readFileSync(helper));
+    helper = staged;
+  }
   const plan = restartPlan();
   const hinted = payload && payload.execPath ? payload.execPath : "";
   const execPath = hinted || plan.execPath;
@@ -868,7 +877,7 @@ const ASAR_SWAP_PS1 = [
   "  [Parameter(Mandatory = $true)][string]$ExePath",
   ")",
   "$ErrorActionPreference = 'Continue'",
-  "$names = @('DeepSeek Harness', 'DSH Desktop')",
+  "$names = @('DeepSeekHarness', 'DeepSeek Harness', 'DSH Desktop')",
   "$installRoot = (Split-Path -Parent $ExePath).TrimEnd('\\')",
   "$exeNorm = $ExePath.ToLower()",
   "function Stop-HarnessInstall {",
@@ -1042,7 +1051,7 @@ export function scheduleAsarRenameWhenIdle({ exe, asar } = {}) {
   fs.writeFileSync(lock, `${Date.now()}\n`, "utf8");
   if (process.platform === "win32") {
     const script = path.join(os.tmpdir(), `dsh-purge-asar-rename-when-idle-${restartUniqSuffix()}.ps1`);
-    fs.writeFileSync(script, ASAR_RENAME_WHEN_IDLE_PS1, "utf8");
+    fs.writeFileSync(script, "\uFEFF" + ASAR_RENAME_WHEN_IDLE_PS1, "utf8");
     const child = spawn(
       "powershell.exe",
       [
@@ -1121,7 +1130,7 @@ export function scheduleAsarSwapRestart({ exe, asar, waitPid = process.pid, exit
   };
 
   if (sealedSwapKind() === "helper") {
-    const helper = fileURLToPath(new URL("./restart-desktop.js", import.meta.url));
+    const helper = fileURLToPath(new URL("../runtime/restart-desktop.js", import.meta.url));
     spawnHelper(helper, {
       respawn: true,
       killApp: true,
@@ -1134,7 +1143,7 @@ export function scheduleAsarSwapRestart({ exe, asar, waitPid = process.pid, exit
     return { scheduled: true };
   }
   const script = path.join(os.tmpdir(), `dsh-purge-asar-swap-${process.pid}.ps1`);
-  fs.writeFileSync(script, ASAR_SWAP_PS1, "utf8");
+  fs.writeFileSync(script, "\uFEFF" + ASAR_SWAP_PS1, "utf8");
   const child = spawn(
     "powershell.exe",
     [
@@ -1233,7 +1242,7 @@ export function scheduleRestart(request, ctx, options = {}) {
     hasRuntime: Boolean(runtime),
   });
   if (choice === "helper" && exe && isDesktopExecutable(exe)) {
-    const helper = fileURLToPath(new URL("./restart-desktop.js", import.meta.url));
+    const helper = fileURLToPath(new URL("../runtime/restart-desktop.js", import.meta.url));
     try {
       spawnHelper(helper, {
         respawn: true,
@@ -1256,7 +1265,7 @@ export function scheduleRestart(request, ctx, options = {}) {
     });
     return { restarting: true };
   }
-  const helper = fileURLToPath(new URL("./restart-desktop.js", import.meta.url));
+  const helper = fileURLToPath(new URL("../runtime/restart-desktop.js", import.meta.url));
   spawnHelper(helper, { respawn: true, killApp: true }, { exit: false });
   return { restarting: true };
 }
@@ -1280,7 +1289,7 @@ function officialRestartScript(exe, asar, dshHome) {
     "function log(m) { var f = fso.OpenTextFile(logPath, 8, true); f.WriteLine(stamp() + ' ' + m); f.Close(); }",
     "function samePath(a, b) { return String(a || '').replace(/\\//g, '\\\\').toLowerCase() === String(b || '').replace(/\\//g, '\\\\').toLowerCase(); }",
     "function installRoot() { return fso.GetParentFolderName(exe); }",
-    "function pids() { var out = []; var root = String(installRoot() || '').replace(/\\//g, '\\\\').toLowerCase(); var e = new Enumerator(wmi.ExecQuery(\"SELECT ProcessId, ExecutablePath FROM Win32_Process WHERE Name = 'DeepSeek Harness.exe'\")); for (; !e.atEnd(); e.moveNext()) { var p = e.item(); var ep = String(p.ExecutablePath || '').replace(/\\//g, '\\\\').toLowerCase(); if (samePath(p.ExecutablePath, exe) || (root && ep.indexOf(root) === 0)) out.push(p.ProcessId); } return out; }",
+    "function pids() { var out = []; var root = String(installRoot() || '').replace(/\\//g, '\\\\').toLowerCase(); var e = new Enumerator(wmi.ExecQuery(\"SELECT ProcessId, ExecutablePath FROM Win32_Process WHERE Name = 'DeepSeek Harness.exe' OR Name = 'DeepSeekHarness.exe'\")); for (; !e.atEnd(); e.moveNext()) { var p = e.item(); var ep = String(p.ExecutablePath || '').replace(/\\//g, '\\\\').toLowerCase(); if (samePath(p.ExecutablePath, exe) || (root && ep.indexOf(root) === 0)) out.push(p.ProcessId); } return out; }",
     "log('begin');",
     "var promptFile = asar.replace(/app\\.asar$/i, 'app') + '\\\\dsh\\\\node_modules\\\\@deepseek-ai\\\\dsh-system-prompt\\\\lib\\\\index.js';",
     "var altFile = asar.replace(/app\\.asar$/i, 'app') + '\\\\node_modules\\\\@deepseek-ai\\\\dsh-system-prompt\\\\lib\\\\index.js';",
@@ -1490,7 +1499,7 @@ export function restartOfficialHarness(options = {}) {
     if (!asar || !asarArchiveIsFile(asar)) {
       logInternal("asar 已不存在(unpacked 模式),改走 helper kill+relaunch");
       try {
-        const helper = fileURLToPath(new URL("./restart-desktop.js", import.meta.url));
+        const helper = fileURLToPath(new URL("../runtime/restart-desktop.js", import.meta.url));
         spawnHelper(helper, {
           respawn: true,
           killApp: true,
@@ -1556,7 +1565,7 @@ export function restartOfficialHarness(options = {}) {
 }
 
 export function scheduleCleanupRestart({ cleanup = [], ctx } = {}) {
-  const src = fileURLToPath(new URL("./restart-desktop.js", import.meta.url));
+  const src = fileURLToPath(new URL("../runtime/restart-desktop.js", import.meta.url));
   const dest = path.join(os.tmpdir(), `dsh-purge-uninst-${process.pid}.mjs`);
   fs.copyFileSync(src, dest);
   const runtime = desktopRuntimeOf(ctx);
