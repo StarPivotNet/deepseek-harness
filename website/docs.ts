@@ -361,6 +361,7 @@ const subsystemGroups = [
     ['session.md', '会话', 'Sessions'],
     ['session-query.md', '会话查询', 'Session query'],
     ['session-control.md', '会话控制', 'Session control'],
+    ['session-search.md', '会话搜索', 'Session search'],
     ['session-reference.md', '会话引用', 'Session references'],
     ['session-title.md', '会话标题', 'Session titles'],
     ['session-projection.md', '会话投影', 'Session projections'],

@@ -29,6 +29,7 @@ One page per subsystem of the DeepSeek Harness: what it is, the data structures 
 | [account.md](account.md) | the DeepSeek account: browser sign-in state, the stored grant, Host-only request credentials for the account model route and the web providers, and the Platform session projection |
 | [session-query.md](session-query.md) | logical records, bounded exact-event reads, relationship traces, semantic filters/documents, and full-text result pages |
 | [session-control.md](session-control.md) | trusted directory over every logical session: live status, stop, and delivery |
+| [session-search.md](session-search.md) | standalone full-text search scopes, semantic fields, UTF-16 highlight spans, and streamed session/within-session hits |
 | [feedback.md](feedback.md) | lifecycle-bound per-message feedback records, optimistic versions, sidecar persistence, and the Host Remote contract |
 | [session-title.md](session-title.md) | durable title snapshots, cited source-message seqs, and the asynchronous provider contract |
 | [session-reference.md](session-reference.md) | structured cross-session references: `SessionReferenceInput`/`Candidate`, prepared message contexts, the stable error taxonomy |

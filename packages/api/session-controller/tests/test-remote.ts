@@ -67,8 +67,8 @@ import type {
   SessionResumeQueueValue,
   SessionRewriteRequest,
   SessionRewriteValue,
-  SessionSearchRequest,
-  SessionSearchValue,
+  SessionSearchFrame,
+  SessionSearchStreamRequest,
   SessionSelectModelRequest,
   SessionSelectModelValue,
   SessionProjectionsRequest,
@@ -80,7 +80,7 @@ import type {
 /** Direct test face for the generated `ctx.remote.session` unary methods these tests exercise. */
 export interface TestSessionRemote {
   list(request: SessionListRequest, signal?: AbortSignal): Promise<RemoteResult<SessionListValue>>
-  search(request: SessionSearchRequest, signal?: AbortSignal): Promise<RemoteResult<SessionSearchValue>>
+  searchStream(request: SessionSearchStreamRequest, signal?: AbortSignal): AsyncIterable<SessionSearchFrame>
   create(request: SessionCreateRequest): Promise<RemoteResult<SessionCreateValue>>
   selectModel(request: SessionSelectModelRequest): Promise<RemoteResult<SessionSelectModelValue>>
   rename(request: SessionRenameRequest): Promise<RemoteResult<SessionRenameValue>>
@@ -456,10 +456,6 @@ export async function createSessionTestRemote(
       () => direct.list(request, signal),
       signal,
     ),
-    search: (request, signal = new AbortController().signal) => remoteResult(
-      () => direct.search(request, signal),
-      signal,
-    ),
     create: request => remoteResult(() => direct.create(request)),
     selectModel: request => remoteResult(() => direct.selectModel(request)),
     rename: request => remoteResult(() => direct.rename(request)),
@@ -483,6 +479,7 @@ export async function createSessionTestRemote(
       signal,
     ),
     follow: (request, signal = new AbortController().signal) => direct.follow(request, signal),
+    searchStream: (request, signal = new AbortController().signal) => direct.searchStream(request, signal),
     observeProjections: (request, signal = new AbortController().signal) => direct.observeProjections(request, signal),
     control: (signal = new AbortController().signal) => direct.control(signal),
   }

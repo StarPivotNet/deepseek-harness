@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-base",
   "description": "The shared dsh core as a profile bundle: the first patch layer of base-backed profiles, inserting core rows over the empty profile root",
-  "version": "0.4.0-alpha.1",
+  "version": "0.4.0-rc.1",
   "publishConfig": {
     "access": "public"
   },
@@ -147,6 +147,7 @@
     "@deepseek-ai/dsh-settings-file": "workspace:*",
     "@deepseek-ai/dsh-session-control": "workspace:*",
     "@deepseek-ai/dsh-session-history-gate": "workspace:*",
+    "@deepseek-ai/dsh-session-search-sqlite": "workspace:*",
     "@deepseek-ai/dsh-skill-session-control": "workspace:*",
     "@deepseek-ai/dsh-tool-session-control-query": "workspace:*",
     "@deepseek-ai/dsh-llm-default-policy": "workspace:*",

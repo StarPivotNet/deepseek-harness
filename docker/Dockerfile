@@ -20,7 +20,7 @@ COPY . .
 ARG DSH_CLIENT_COMMIT_HASH
 ENV DSH_CLIENT_COMMIT_HASH=${DSH_CLIENT_COMMIT_HASH}
 RUN test -n "$DSH_CLIENT_COMMIT_HASH" \
-  && corepack prepare pnpm@11.7.0 --activate \
+  && corepack prepare pnpm@11.28.5 --activate \
   && pnpm install --frozen-lockfile \
   && pnpm run build \
   && mkdir -p /out \
