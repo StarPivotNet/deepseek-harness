@@ -54,9 +54,9 @@ async function inboxAgent(rawId: string): Promise<{
 }> {
   const ctx = new Context()
   onTestFinished(() => ctx.fiber.dispose())
-  await ctx.plugin(SessionStore)
-  await ctx.plugin(MemorySessionDataService)
-  await ctx.plugin(SessionProjectionRegistry)
+  await ctx.use(SessionStore)
+  await ctx.use(MemorySessionDataService)
+  await ctx.use(SessionProjectionRegistry)
   const projection = await ctx.sessionProjections.register(inboxProjectionDefinition)
   const session = await createLiveSession(ctx, { id: brandString<SessionId>(rawId) })
   const agent = await stubAgent(ctx, rawId, { ctx, session })
@@ -71,13 +71,13 @@ async function reconstructPersistedInbox(
 ): Promise<Error> {
   const ctx = new Context()
   onTestFinished(() => ctx.fiber.dispose())
-  await ctx.plugin(SessionStore)
+  await ctx.use(SessionStore)
   // The data service is mounted before creation: createLiveSession reuses it, and a second
   // sessionData provider cannot register on the same Context.
-  await ctx.plugin(MemorySessionDataService)
+  await ctx.use(MemorySessionDataService)
   const session = await createLiveSession(ctx, { id: brandString<SessionId>(rawId) })
   populate(session)
-  await ctx.plugin(SessionProjectionRegistry)
+  await ctx.use(SessionProjectionRegistry)
   const projection = await ctx.sessionProjections.register(inboxProjectionDefinition)
   const agent = await stubAgent(ctx, rawId, { ctx, session })
   const inbox = new ReactLoopInbox(() => projection.stateOf(session), session, agentEvents(ctx, agent))
@@ -94,9 +94,9 @@ describe('ReactLoopInbox', () => {
   it('retains inbox reads after the shared registration is released', async () => {
     const ctx = new Context()
     onTestFinished(() => ctx.fiber.dispose())
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(MemorySessionDataService)
-    await ctx.plugin(SessionProjectionRegistry)
+    await ctx.use(SessionStore)
+    await ctx.use(MemorySessionDataService)
+    await ctx.use(SessionProjectionRegistry)
     const projection = await ctx.sessionProjections.register(inboxProjectionDefinition)
     const session = await createLiveSession(ctx, { id: brandString<SessionId>('inbox-projection') })
     const pending = createUserMessage({
@@ -156,9 +156,9 @@ describe('ReactLoopInbox', () => {
   it('projects inherited inbox events in a forked session', async () => {
     const ctx = new Context()
     onTestFinished(() => ctx.fiber.dispose())
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(MemorySessionDataService)
-    await ctx.plugin(SessionProjectionRegistry)
+    await ctx.use(SessionStore)
+    await ctx.use(MemorySessionDataService)
+    await ctx.use(SessionProjectionRegistry)
     const projection = await ctx.sessionProjections.register(inboxProjectionDefinition)
     const parent = await createLiveSession(ctx, { id: brandString<SessionId>('inbox-fork-parent') })
     const parentAgent = await stubAgent(ctx, 'inbox-fork-parent', { ctx, session: parent })

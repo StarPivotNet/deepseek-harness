@@ -111,7 +111,7 @@ async function mount(clientModuleHost: FakeHost, webServer: RouteRecording = fak
   ctx.provide('clientModules', clientModuleHost)
   // The plugin reaches only `register`; the fake keeps the recorded routes beside it.
   ctx.provide('webServer', webServer as unknown as WebServer)
-  const fiber = ctx.plugin(
+  const fiber = ctx.use(
     { inject: [...inject], Config, apply },
     { pollIntervalMs: POLL_MS },
   )

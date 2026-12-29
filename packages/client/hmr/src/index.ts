@@ -215,5 +215,5 @@ export function apply(ctx: Context, config: Config): void {
     },
   }), 'client-hmr: /plugins/reload route')
 
-  ctx.plugin(PluginEvents)
+  ctx.use(PluginEvents)
 }

@@ -67,7 +67,10 @@ export type {
   SessionLiveEventEntry,
   SessionTransientEventEntry,
 } from './contract/events.ts'
+export { EMPTY_INBOX_DISPLAY } from './contract/snapshot.ts'
 export type {
+  InboxDisplay,
+  InboxDisplayItem,
   OpenState,
   PendingSubmission,
   PendingSubmissionAttachment,
