@@ -123,10 +123,12 @@ async function setup(options: SetupOptions = {}) {
   await ctx.use(SessionProjectionRegistry)
   await ctx.use(SystemPrompt)
   await ctx.use(ToolRuntime)
-  await ctx.use((options.toolMode ?? 'native') === 'ptc' ? PtcToolRegistry : NativeToolRegistry)
+  // The PTC registry waits for the runtime mounted next.
+  const registry = ctx.use((options.toolMode ?? 'native') === 'ptc' ? PtcToolRegistry : NativeToolRegistry)
   if (options.toolMode === 'ptc') {
     await ctx.use(FakeRuntime)
   }
+  await registry
   await ctx.use(LocalFileSystem, { cwd: dir })
   await ctx.use(FsPolicy)
   if (options.attachments !== false) {
@@ -998,8 +1000,10 @@ describe('registration surface', () => {
       await ctx.use(ToolRuntime)
       await ctx.use(NativeToolRegistry)
       await ctx.use(LocalFileSystem, { cwd: dir })
-      const attachment = await ctx.use(LocalAttachmentStore, { dshHome: home })
-      const plugin = await ctx.use(ToolFs, { read: false, write: false, edit: false })
+      const attachment = ctx.use(LocalAttachmentStore, { dshHome: home })
+      await attachment
+      const plugin = ctx.use(ToolFs, { read: false, write: false, edit: false })
+      await plugin
       const names = () => ctx.tools.getAll().map(tool => tool.name).sort()
       expect(names()).toEqual(['read_image', 'read_video'])
       await attachment.dispose()
@@ -1023,8 +1027,10 @@ describe('registration surface', () => {
     await ctx.use(NativeToolRegistry)
     await ctx.use(LocalFileSystem, { cwd: dir })
     await ctx.use(FsPolicy)
-    const attachmentsFiber = await ctx.use(LocalAttachmentStore, { dshHome: home })
-    const toolFsFiber = await ctx.use(ToolFs)
+    const attachmentsFiber = ctx.use(LocalAttachmentStore, { dshHome: home })
+    await attachmentsFiber
+    const toolFsFiber = ctx.use(ToolFs)
+    await toolFsFiber
     const names = () => ctx.tools.getAll().map(schema => schema.name).sort()
     expect(names()).toEqual(['apply_patch', 'edit', 'read', 'read_image', 'read_video', 'write'])
 
@@ -1034,7 +1040,8 @@ describe('registration surface', () => {
     expect(names()).toEqual(['apply_patch', 'edit', 'read', 'write'])
 
     // Remounting the store restores the conditional registration.
-    const remounted = await ctx.use(LocalAttachmentStore, { dshHome: home })
+    const remounted = ctx.use(LocalAttachmentStore, { dshHome: home })
+    await remounted
     expect(names()).toEqual(['apply_patch', 'edit', 'read', 'read_image', 'read_video', 'write'])
 
     // Disposing the whole plugin withdraws every tool, read_image included.

@@ -567,7 +567,7 @@ export class SessionTitleService extends Service {
     // Activation-time messages wait for activation and then request only the fallback; unloading ignores messages.
     if (!this.ownerFiber.isReady) {
       if (!this.ownerFiber.isLive) return
-      await this.ownerFiber.await()
+      await this.ownerFiber.settle()
       if (this.serviceActive() && this.ctx.sessions.get(session.id) === session) await this.ensureFallback(session)
       return
     }

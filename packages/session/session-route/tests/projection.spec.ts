@@ -62,13 +62,14 @@ describe('requestRoute projection unit (registry drive)', () => {
     ctx.sessionProjections.onChanged((_session, key, value, seq) => {
       changes.push({ key, value, seq })
     })
-    session.append('turn/start', { turn: 1 })
+    const startSeq = session.append('turn/start', { turn: 1 }).seq
     const headerSeq = session.append('request/header', headerEvent('mock', 'mock-xl', 'initial', 'high')).seq
     session.append('step/start', { turn: 1, step: 1 })
     session.append('step/end', { turn: 1, step: 1 })
     session.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
-    // Only the header event changes the fold; turn/step boundaries stay silent.
+    // The first driven event publishes the initial view once; only the header event changes the fold thereafter.
     expect(changes).toEqual([
+      { key: 'requestRoute', value: null, seq: startSeq },
       { key: 'requestRoute', value: { provider: 'mock', model: 'mock-xl', reasoningEffort: 'high' }, seq: headerSeq },
     ])
     const snapshot = ctx.sessionProjections.snapshot(session)
@@ -115,7 +116,8 @@ describe('requestRoute projection unit (registry drive)', () => {
   it('has no requestRoute key without the plugin, and drops it when the plugin unloads (HMR safety)', async () => {
     const { ctx, session } = await harness(false)
     expect('requestRoute' in ctx.sessionProjections.snapshot(session).values).toBe(false)
-    const fiber = await ctx.plugin(SessionRoutePlugin)
+    const fiber = ctx.use(SessionRoutePlugin)
+    await fiber
     session.append('request/header', headerEvent('mock', 'mock-xl', 'initial'))
     expect(ctx.sessionProjections.snapshot(session).values.requestRoute)
       .toEqual({ provider: 'mock', model: 'mock-xl' })

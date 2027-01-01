@@ -108,7 +108,7 @@ export function chatSnapshot(overrides: Partial<ChatSnapshot> = {}): ChatSnapsho
 }
 
 /**
- * A ready Workspace Controller snapshot with no Workspace rows.
+ * A ready Workspace Controller snapshot with no Workspace rows on a Host that supports Session deletion.
  * @returns the initial state of the test Workspace source.
  */
 export function workspaceSnapshot(): WorkspaceSnapshot {
@@ -117,6 +117,8 @@ export function workspaceSnapshot(): WorkspaceSnapshot {
     archivedSessionIds: [],
     pinnedSessionIds: [],
     hiddenWorkspaceIds: [],
+    deletingSessionIds: [],
+    capabilities: { sessionDelete: true },
     state: 'idle',
     phase: 'ready',
     error: null,

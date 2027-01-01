@@ -115,8 +115,8 @@ async function mount(clientModuleHost: FakeHost, webServer: RouteRecording = fak
     { inject: [...inject], Config, apply },
     { pollIntervalMs: POLL_MS },
   )
-  await fiber.await()
-  return fiber
+  await fiber
+  return { fiber }
 }
 
 describe('hmr node half', () => {
@@ -124,7 +124,7 @@ describe('hmr node half', () => {
     const bundle = join(dir, 'a.js')
     writeFileSync(bundle, 'v1')
     const clientModuleHost = fakeClientModuleHost(new Map([['pkg-a', bundle]]))
-    const fiber = await mount(clientModuleHost)
+    const { fiber } = await mount(clientModuleHost)
 
     expect(fiber.ctx.get('pluginEvents')).toBeDefined()
     expect(clientModuleHost.rebuiltCalls).toEqual([])
@@ -158,7 +158,7 @@ describe('hmr node half', () => {
     writeFileSync(early, 'v1')
     const rows = new Map([['pkg-early', early]])
     const clientModuleHost = fakeClientModuleHost(rows)
-    const fiber = await mount(clientModuleHost)
+    const { fiber } = await mount(clientModuleHost)
     clientModuleHost.rebuiltCalls.length = 0
 
     writeFileSync(late, 'v1')
@@ -191,7 +191,7 @@ describe('hmr node half', () => {
       },
     })
 
-    const fiber = await mount(clientModuleHost)
+    const { fiber } = await mount(clientModuleHost)
 
     expect(clientModuleHost.rebuiltCalls).toEqual(['pkg-a'])
     clientModuleHost.rebuiltCalls.length = 0
@@ -207,7 +207,7 @@ describe('hmr node half', () => {
     utimesSync(bundle, fixedTime, fixedTime)
     const baseline = statSync(bundle)
     const clientModuleHost = fakeClientModuleHost(new Map([['pkg-a', bundle]]))
-    const fiber = await mount(clientModuleHost)
+    const { fiber } = await mount(clientModuleHost)
     try {
       expect(clientModuleHost.rebuiltCalls).toEqual([])
       // Filesystem ctime can advance more coarsely than Date.now(); the fixture needs a distinct value.
@@ -230,7 +230,7 @@ describe('hmr node half', () => {
     utimesSync(bundle, fixedTime, fixedTime)
     const baseline = statSync(bundle)
     const clientModuleHost = fakeClientModuleHost(new Map([['pkg-a', bundle]]))
-    const fiber = await mount(clientModuleHost)
+    const { fiber } = await mount(clientModuleHost)
     clientModuleHost.rebuiltCalls.length = 0
 
     unlinkSync(bundle)
@@ -262,7 +262,7 @@ describe('hmr node half', () => {
       },
     })
 
-    const fiber = await mount(clientModuleHost)
+    const { fiber } = await mount(clientModuleHost)
 
     await vi.waitFor(() => { expect(clientModuleHost.rebuiltCalls).toEqual(['pkg-a', 'pkg-a']) }, { timeout: 3_000 })
     await fiber.dispose()
@@ -273,7 +273,7 @@ describe('hmr node half', () => {
     writeFileSync(bundle, 'v1')
     const clientModuleHost = fakeClientModuleHost(new Map([['pkg-a', bundle]]))
     const webServer = fakeWebServer()
-    const fiber = await mount(clientModuleHost, webServer)
+    const { fiber } = await mount(clientModuleHost, webServer)
     const route = webServer.routes.find(candidate => candidate.path === RELOAD_ENDPOINT)
     expect(route).toBeDefined()
     clientModuleHost.rebuiltCalls.length = 0

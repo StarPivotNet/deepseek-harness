@@ -133,7 +133,7 @@ async function scopedBench(register?: (inputTriggers: InputTriggerService) => vo
   const reference = runtime.sessions.retain(sessionId)
   await reference.ready
   onTestFinished(() => { reference.release() })
-  await ctx.use(InputTriggerService).await()
+  await ctx.use(InputTriggerService)
   const inputTriggers = ctx.get('inputTriggers') as InputTriggerService
   register?.(inputTriggers)
   const actx = runtime.sessions.scope(sessionId)!
@@ -167,7 +167,8 @@ async function scopedBench(register?: (inputTriggers: InputTriggerService) => vo
     useSessionRetainInfo: () => undefined,
     useResource,
     useWorkspaces: bindSnapshotSelector(createSnapshotStore({
-      items: [], archivedSessionIds: [], pinnedSessionIds: [], hiddenWorkspaceIds: [], state: 'idle', phase: 'ready', error: null,
+      items: [], archivedSessionIds: [], pinnedSessionIds: [], hiddenWorkspaceIds: [],
+      deletingSessionIds: [], capabilities: { sessionDelete: false }, state: 'idle', phase: 'ready', error: null,
       baselinesReady: true, recentWorkspaceId: undefined,
     })),
     ...allowAllAccess,

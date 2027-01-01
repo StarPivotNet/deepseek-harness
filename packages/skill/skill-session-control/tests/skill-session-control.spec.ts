@@ -10,7 +10,8 @@ describe('dsh-skill-session-control', () => {
   it('registers and disposes the bundled session-control skill', async () => {
     const ctx = new Context()
     await ctx.plugin(SkillRegistry)
-    const fiber = await ctx.plugin(SkillSessionControl)
+    const fiber = ctx.use(SkillSessionControl)
+    await fiber
     const resourcePath = fileURLToPath(new URL('../assets/', import.meta.url))
 
     expect(await ctx.skills.list()).toEqual([{

@@ -19,7 +19,8 @@ async function harness() {
   await ctx.plugin(SystemPrompt)
   await ctx.plugin(ToolRuntime)
   await ctx.plugin(NativeToolExecutor)
-  const fiber = await ctx.plugin(toolAutomation)
+  const fiber = ctx.use(toolAutomation)
+  await fiber
   return { ctx, fiber }
 }
 

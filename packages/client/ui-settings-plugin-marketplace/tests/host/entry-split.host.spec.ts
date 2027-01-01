@@ -22,6 +22,7 @@ describe('marketplace Host and browser rows', () => {
     )
     expect(applyClientRow).not.toBe(applyHost)
     const ctx = new Context()
-    await expect(ctx.plugin({ apply: applyClientRow }).await()).resolves.toBeDefined()
+    const fiber = ctx.use({ apply: applyClientRow })
+    await expect(fiber).resolves.toBeUndefined()
   })
 })

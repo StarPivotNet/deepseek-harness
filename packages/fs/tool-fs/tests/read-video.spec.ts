@@ -15,6 +15,7 @@ import { provideWorkingDirectoryFixture } from '@deepseek-ai/dsh-agent-loop-test
 import { ToolCallId, LlmAdapter, LlmRuntime } from '@deepseek-ai/dsh-llm'
 import type { GenerateOptions, LlmModelInfo, LlmResolvedModelInfo, Message, StreamChunk } from '@deepseek-ai/dsh-llm'
 import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-registry-native'
+import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
 import SessionProjections from '@deepseek-ai/dsh-session-projection'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
@@ -122,6 +123,7 @@ interface SetupOptions {
 async function setup(options: SetupOptions = {}) {
   const ctx = new Context()
   provideWorkingDirectoryFixture(ctx)
+  await ctx.use(PersistedSessionDataService)
   await ctx.plugin(SessionProjections)
   await ctx.plugin(SystemPrompt)
   await ctx.plugin(ToolRuntime)
@@ -564,24 +566,29 @@ describe('registration surface', () => {
   it('withdraws read_video when the tool-fs fiber or the attachment store is disposed (HMR safety)', async () => {
     const ctx = new Context()
     provideWorkingDirectoryFixture(ctx)
+    await ctx.use(PersistedSessionDataService)
     await ctx.plugin(SessionProjections)
     await ctx.plugin(SystemPrompt)
     await ctx.plugin(ToolRuntime)
+    await ctx.plugin(NativeToolExecutor)
     await ctx.plugin(LocalFileSystem, { cwd: dir })
     await ctx.plugin(FsPolicy)
-    const attachmentsFiber = await ctx.plugin(LocalAttachmentStore, { dshHome: home })
-    const toolFsFiber = await ctx.plugin(ToolFs)
+    const attachmentsFiber = ctx.use(LocalAttachmentStore, { dshHome: home })
+    await attachmentsFiber
+    const toolFsFiber = ctx.use(ToolFs)
+    await toolFsFiber
     const names = () => ctx.tools.getAll().map(schema => schema.name).sort()
-    expect(names()).toEqual(['edit', 'read', 'read_image', 'read_video', 'write'])
+    expect(names()).toEqual(['apply_patch', 'edit', 'read', 'read_image', 'read_video', 'write'])
 
     // Disposing only the attachment store tears down the scoped inject fiber:
     // read_video withdraws while the unconditional tools stay registered.
     await attachmentsFiber.dispose()
-    expect(names()).toEqual(['edit', 'read', 'write'])
+    expect(names()).toEqual(['apply_patch', 'edit', 'read', 'write'])
 
     // Remounting the store restores the conditional registration.
-    const remounted = await ctx.plugin(LocalAttachmentStore, { dshHome: home })
-    expect(names()).toEqual(['edit', 'read', 'read_image', 'read_video', 'write'])
+    const remounted = ctx.use(LocalAttachmentStore, { dshHome: home })
+    await remounted
+    expect(names()).toEqual(['apply_patch', 'edit', 'read', 'read_image', 'read_video', 'write'])
 
     // Disposing the whole plugin withdraws every tool, read_video included.
     await toolFsFiber.dispose()

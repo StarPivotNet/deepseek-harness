@@ -281,6 +281,14 @@ function UserStyleBubble({
       onSaveEdit?.()
     }
   }
+  const hasVideo = attachments.some(attachment => attachment.type === 'video')
+  const showEditor = editing && t !== undefined
+  const contentNode = renderFactorySlot('conversation.chat.user.content', {
+    content: prepared,
+    loadImage,
+    facts,
+    interactive: interactive && !editing,
+  })
   return (
     <div
       className={css.userRow}
@@ -290,38 +298,35 @@ function UserStyleBubble({
       data-chat-steering-batch={batchStart ? 'start' : undefined}
     >
       {renderSlotChain('conversation.chat.user.before', { source: node.data.source, kind: node.kind }, { fallback: null })}
-      <div className={css.userStack}>
-        {renderFactorySlot('conversation.chat.user.content', {
-          content: prepared,
-          loadImage,
-          facts,
-          interactive: interactive && !editing,
-        })}
-        {attachments.some(attachment => attachment.type === 'video') && (
-          <div className={css.attachmentRow}>
-            {attachments.map((attachment, index) => attachment.type === 'video' ? (
-              <video
-                key={`video:${index}`}
-                className={css.fileCard}
-                src={attachment.previewUrl}
-                controls
-                preload="metadata"
-                aria-label={attachment.name}
-              />
-            ) : null)}
-          </div>
-        )}
-        {editing && t !== undefined && (
-          <textarea
-            className={css.editor}
-            aria-label={t('message.edit')}
-            value={draft}
-            onChange={event => onDraftChange?.(event.currentTarget.value)}
-            onKeyDown={onEditorKeyDown}
-            autoFocus
-          />
-        )}
-      </div>
+      {hasVideo || showEditor ? (
+        <div className={css.userStack}>
+          {contentNode}
+          {hasVideo && (
+            <div className={css.attachmentRow}>
+              {attachments.map((attachment, index) => attachment.type === 'video' ? (
+                <video
+                  key={`video:${index}`}
+                  className={css.fileCard}
+                  src={attachment.previewUrl}
+                  controls
+                  preload="metadata"
+                  aria-label={attachment.name}
+                />
+              ) : null)}
+            </div>
+          )}
+          {showEditor && (
+            <textarea
+              className={css.editor}
+              aria-label={t('message.edit')}
+              value={draft}
+              onChange={event => onDraftChange?.(event.currentTarget.value)}
+              onKeyDown={onEditorKeyDown}
+              autoFocus
+            />
+          )}
+        </div>
+      ) : contentNode}
       {actions?.(editing ? draft : prepared.text)}
     </div>
   )
